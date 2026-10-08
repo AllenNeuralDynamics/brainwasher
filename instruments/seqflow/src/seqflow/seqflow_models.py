@@ -6,6 +6,7 @@ from pydantic import (
     Field,
     ValidationError,
     AfterValidator,
+    computed_field,
     model_validator,
 )
 from mixology.job import Job
@@ -122,8 +123,16 @@ class SeqFlowJob(Job):
                     f"Validation failed at step {i + 1}: "
                     f"Steps with 0.0mL volume (like heat/wait steps) must provide an explicit 'duration_s'."
                 )
+
+            # Prevent undefined dispense durations (Volume without Flow Rate)
+            if total_vol > 0 and step.flow_rate_mlpm <= 0:
+                raise ValueError(
+                    f"Validation failed at step {i + 1}: "
+                    f"Steps with {total_vol}mL volume must provide a positive 'flow_rate_mlpm'."
+                )
         return self
 
+    @computed_field
     @property
     def remaining_duration_s(self) -> float:
         """
