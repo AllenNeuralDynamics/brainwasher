@@ -41,4 +41,4 @@ jobs:
 
       - name: Run python unit tests
         working-directory: ${{ matrix.working-directory }}
-        run: uvx pytest
+        run: uv run pytest
