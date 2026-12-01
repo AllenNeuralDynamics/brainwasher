@@ -18,7 +18,6 @@ from mixology.devices.sequent_microsystems.valve import NCValve, ThreeTwoValve
 from mixology.devices.valves.closeable_vici import CloseableVICI
 from mixology.devices.vessels import ReactionVessel, Vessel, WasteVessel
 from mixology.job import Job
-from mixology.protocol import Protocol
 from runze_control.syringe_pump import SyringePump
 
 from brainwasher.errors.instrument_errors import LeakCheckError
@@ -197,7 +196,7 @@ class BrainWasher:
         try:
             if self.pump.is_busy():
                 self.pump.halt()
-        except Exception:
+        except Exception: # noqa: BLE001
             self.log.critical("Error halting pump.")
         self.deenergize_all_valves()
         self.mixer.stop_mixing()
@@ -262,7 +261,7 @@ class BrainWasher:
             sleep(0.01)
 
     def get_compatible_waste_vessel_id(
-        self, *chemicals: str, waste_vessels: list[WasteVessel] = None
+        self, *chemicals: str, waste_vessels: list[WasteVessel] | None = None
     ) -> int | None:
         """Given a series of chemicals, return a waste vessel chemically
         compatible to store the solution contents. If multiple are
@@ -692,8 +691,8 @@ class BrainWasher:
         self,
         duration_s: float = 0,
         mix_speed_rpm: float = 0,
-        intermittent_mixing_on_time_s: float = None,
-        intermittent_mixing_off_time_s: float = None,
+        intermittent_mixing_on_time_s: float | None = None,
+        intermittent_mixing_off_time_s: float | None = None,
         start_empty: bool = True,
         end_empty: bool = False,
         **solution: dict,
@@ -737,7 +736,7 @@ class BrainWasher:
         """
         # Decide if we will use intermittent mixing.
         slow_mix_times = [intermittent_mixing_on_time_s, intermittent_mixing_off_time_s]
-        intermittent_mixing = all([i is not None for i in slow_mix_times])
+        intermittent_mixing = all(i is not None for i in slow_mix_times)
         # Validate chemicals.
         # common_chemicals = self.selector_lds_map.keys() & solution.keys()
         used_chemicals = set(solution.keys())
@@ -812,8 +811,8 @@ class BrainWasher:
         self,
         duration_s: int,
         mix_speed_rpm: float = 1000,
-        intermittent_mixing_on_time_s: float = None,
-        intermittent_mixing_off_time_s: float = None,
+        intermittent_mixing_on_time_s: float | None = None,
+        intermittent_mixing_off_time_s: float | None = None,
     ):
         self.run_wash_step(
             duration_s=duration_s,
@@ -834,7 +833,7 @@ class BrainWasher:
             **solution,
         )
 
-    def create_job(self, job_path: str, source: str = None):
+    def create_job(self, job_path: str | Path, source: str | None = None):
         """Create a job file from path pointing to a protocol or existing job.
         If not source is specified, create and return an empty job.
 
@@ -843,15 +842,17 @@ class BrainWasher:
             to create the job or None to create an empty job file.
         """
         job_path = Path(job_path)
-        source_path = Path(source)
+        if job_path.exists():
+            raise FileExistsError(f"Cannot replace job file specfied path: {job_path}.")
         # Create from an empty job (default).
-        if not job_path.exists():
+        if source is None:
             job = Job(name=job_path.stem)  # Name without suffix
             with open(job_path) as job_file:
                 yaml.dump(job.model_dump(exclude_none=True), job_file)
             self.log.info("Created an empty job file.")
             return
         # Create from an existing job.
+        source_path = Path(source)
         if source_path.suffix.lower() in ["yaml", "yml"]:
             with open(source_path) as source_job, open(job_path) as job_file:
                 job_dict = yaml.safe_load(source_job)
@@ -861,12 +862,6 @@ class BrainWasher:
                 yaml.dump(job.model_dump(exclude_none=True), job_file)
                 self.log.info("Created job file from an existing job file.")
                 return
-        # Create from a csv-style protocol.
-        if job_path.suffix.lower() == "csv":
-            protocol = Protocol(job_path)
-            # TODO: create a job from the protocol
-            raise NotImplementedError("Cannot convert csv files to jobs yet!")
-            # yaml.dump(job.model_dump(exclude_none=True), job_path)
 
     def validate_job_against_instrument(self, job: Job):
         """Validate that the job can be executed on this instrument configuration"""
@@ -933,9 +928,9 @@ class BrainWasher:
         with open(job_path) as yaml_stream:
             self.log.debug(f"Loading job from: {job_path.absolute()}")
             job_dict = yaml.safe_load(yaml_stream)
-            logging.debug("Validating job from file.")
+            self.log.debug("Validating job from file.")
             job = Job(**job_dict)  # validate
-            logging.debug("Job is a valid job.")
+            self.log.debug("Job is a valid job.")
             return job
 
     def run(self, job_path: str):
@@ -944,7 +939,7 @@ class BrainWasher:
             raise ValueError("Cannot run another job while an existing job is running.")
         job = self._load_job(job_path)
         self.validate_job_against_instrument(job)
-        logging.debug("Launching job worker thread.")
+        self.log.debug("Launching job worker thread.")
         # Run job in a separate thread to lock out flowpath
         # and support pause/resume control.
         self.job_worker = Thread(
@@ -1173,7 +1168,7 @@ class BrainWasher:
 
     @lock_flowpath
     def _squeeze_and_measure(
-        self, pump_compression_percent: float = None, measurement_time_s: float = 4.0
+        self, pump_compression_percent: float | None = None, measurement_time_s: float = 4.0
     ):
         """Compress the syringe by `pump_compression_percent` and
         measure the chnage in pressure to flag if a leak is present.

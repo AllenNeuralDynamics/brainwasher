@@ -85,7 +85,7 @@ def main():
         prompt.cmdloop()
     except KeyboardInterrupt:
         instrument.halt()
-    except Exception:
+    except Exception: # noqa: BLE001
         traceback.print_exc()
 
 

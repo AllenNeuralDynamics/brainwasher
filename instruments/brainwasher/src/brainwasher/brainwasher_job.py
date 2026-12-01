@@ -4,7 +4,7 @@ from functools import cached_property
 from typing import Annotated, Any
 
 from mixology.job import Job
-from pydantic import AfterValidator, BaseModel, ValidationError, computed_field
+from pydantic import AfterValidator, BaseModel, Field, ValidationError, computed_field
 
 
 class WashStep(BaseModel):
@@ -51,7 +51,7 @@ class BrainwasherResumeState(BaseModel):
             )
         # Validate override values against WashStep value constraints.
         try:  # Lazy way: try making a valid Step.
-            wash_step = WashStep(**overrides, solution={})
+            WashStep(**overrides, solution={})
         except ValidationError as e:
             extra_msg = (
                 "Error validating ResumeState overrides against WashStep values."
@@ -71,7 +71,7 @@ class BrainwasherResumeState(BaseModel):
 
 
 class BrainwasherJob(Job):
-    protocol: list[WashStep] | None = list()
+    protocol: list[WashStep] | None = Field(default_factory=list)
     resume_state: BrainwasherResumeState | None = None
 
     def get_duration_s(self, start_step: int = 0):
