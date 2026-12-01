@@ -180,7 +180,7 @@ class SeqFlow(Instrument):
                 {'pbst': 0.1}). Set volume to 0.0 for wait steps.
             duration_s (Optional[float]): Wait time in seconds. Ignored for dispenses.
             temp_c (Optional[float]): Target temperature in Celsius.
-            flow_rate_mlpm ([float]): Pump flow rate in mL/min. Defaults to 0.0.
+            flow_rate_mlpm (float): Pump flow rate in mL/min. Defaults to 0.0.
 
         Raises:
             ValueError: If no job is loaded.
