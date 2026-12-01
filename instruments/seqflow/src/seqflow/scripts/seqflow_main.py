@@ -17,8 +17,8 @@ from ficus.database.filesys import FileSysStore  # type: ignore
 class ZMQServer(RouterServer):
     def __init__(
         self,
-        rpc_port: str = "5557",
-        broadcast_port: str = "5558",
+        rpc_port: int,
+        broadcast_port: int,
         config: Optional[dict] = None,
         instances: Optional[dict] = None,
     ):
