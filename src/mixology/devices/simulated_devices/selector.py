@@ -3,8 +3,7 @@
 import logging
 from typing import Union, Dict
 
-from mixology.devices.selector.selector import Selector
-from mixology.devices.serial_device import SerialDevice
+from mixology.devices.selector.serial_selector import SerialSelector
 
 
 class SimSelector:
@@ -19,7 +18,7 @@ class SimSelector:
         self.log.debug(f"Moving to position: {position}")
 
 
-class SimSerialSelector(Selector, SerialDevice):
+class SimSerialSelector(SerialSelector):
     def __init__(self, name: str, port: str = "COM6", baudrate: int = 9600, position_map: Dict[str, int] = None):
         self.log = logging.getLogger(f"{self.__class__.__name__}.{name}")
         self.port = port

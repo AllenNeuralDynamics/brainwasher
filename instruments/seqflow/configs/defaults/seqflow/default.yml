@@ -20,10 +20,10 @@ router_server_api:
       attr_name: "get_protocol_names"
     seqflow_start_by_protocol_name:
       obj_name: "seqflow"
-      attr_name: "start_by_protocol_name"
+      attr_name: "start_protocol"
     seqflow_get_protocol_by_name:
       obj_name: "seqflow"
-      attr_name: "get_protocol_by_name"
+      attr_name: "get_protocol"
     seqflow_get_job_status:
       obj_name: "seqflow"
       attr_name: "get_job_status"
@@ -73,13 +73,13 @@ devices:
         pump_id: "1"
         flow_reversed: 0
   sub_selector_1:
-    class: mixology.devices.selector.selector.SerialSelector
+    class: mixology.devices.selector.serial_selector.ElveflowSelector
     kwds:
       name: "ElveflowSelector_1"
       port: "COM6"
       baudrate: 9600
   sub_selector_2:
-    class: mixology.devices.selector.selector.SerialSelector
+    class: mixology.devices.selector.serial_selector.ElveflowSelector
     kwds:
       name: "ElveflowSelector_2"
       port: "COM5"
