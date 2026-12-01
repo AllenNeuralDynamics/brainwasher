@@ -8,7 +8,7 @@ from seqflow.seqflow_config_model import SeqFlowConfig
 from threading import Lock
 from mixology.devices.vessels import SlideContainer
 from datetime import datetime
-from typing import List, Union, Optional, Any, Literal
+from typing import List, Optional, Any, Literal
 from pathlib import Path
 import time
 import yaml
@@ -75,7 +75,7 @@ class SeqFlow(Instrument):
             self.job_status = SeqFlowJobStatus(status="idle")
 
 
-    def start_run(self, job: Union[dict, SeqFlowJob]):
+    def start_run(self, job: dict | SeqFlowJob):
         """
         Reset SeqFlow and start run
         :param job: job to run (can be a raw dictionary or a validated SeqFlowJob object)
@@ -100,7 +100,7 @@ class SeqFlow(Instrument):
 
         return None
 
-    def set_job(self, job: Union[dict, SeqFlowJob]) -> None:
+    def set_job(self, job: dict | SeqFlowJob) -> None:
         """Convenience method to set current job"""
         if self.job_status.status == "running":
             self.log.warning("Cannot set job when instrument is running. Please pause.")
