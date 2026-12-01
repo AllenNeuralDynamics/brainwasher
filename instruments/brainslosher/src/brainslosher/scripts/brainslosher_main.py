@@ -1,4 +1,3 @@
-from typing import Optional
 import argparse
 import logging
 import logging.config
@@ -22,7 +21,7 @@ class ZMQServer(RouterServer):
         instances: dict,
         rpc_port: str = "5555",
         broadcast_port: str = "5556",
-        config: Optional[dict[str, str]] = None,
+        config: dict[str, str] | None = None,
     ):
         super().__init__(
             rpc_port=rpc_port, broadcast_port=broadcast_port, instances=instances

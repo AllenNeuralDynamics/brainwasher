@@ -155,7 +155,7 @@ def test_pause_run_step(brainslosher):
 
 
 def test_start_run_raises_when_job_overflows_waste(brainslosher):
-    brainslosher.waste.add_solution(**{"PBS": 4900})
+    brainslosher.waste.add_solution(PBS=4900)
     job = BrainSlosherJob(
         name="overflow_job",
         starting_solution={},

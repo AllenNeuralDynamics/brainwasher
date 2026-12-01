@@ -3,7 +3,7 @@ from functools import wraps
 from pathlib import Path
 from threading import Lock, RLock, Thread, current_thread
 from time import perf_counter
-from typing import Literal, Optional
+from typing import Literal
 
 import yaml
 from mixology.devices.pololu.pololu_tic_mixer import (
@@ -75,7 +75,7 @@ class BrainSlosher(Instrument):
         self.job_status: BrainSlosherJobStatus = BrainSlosherJobStatus(status="idle")
 
         # current job to run
-        self._job: Optional[BrainSlosherJob] = job
+        self._job: BrainSlosherJob | None = job
 
         # track current step for progress
         self._step = 0
@@ -131,7 +131,7 @@ class BrainSlosher(Instrument):
             )
             self.job_status = BrainSlosherJobStatus(status=status)
 
-    def get_progress(self) -> Optional[int]:
+    def get_progress(self) -> int | None:
         """
         Progress of current run between 0 - 100
         """
@@ -188,7 +188,7 @@ class BrainSlosher(Instrument):
         self.withdraw_and_dispense_solution(solution, volume_ml, "chamber")
 
     @lock_flowpath
-    def drain_chamber(self, volume_ml: Optional[float] = None) -> None:
+    def drain_chamber(self, volume_ml: float | None = None) -> None:
         """
         Drain chamber
         """
