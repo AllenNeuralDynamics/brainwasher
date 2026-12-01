@@ -17,10 +17,10 @@ from ficus.database.filesys import FileSysStore  # type: ignore
 class ZMQServer(RouterServer):
     def __init__(
         self,
-        rpc_port: str = "5557",
-        broadcast_port: str = "5558",
+        rpc_port: int,
+        broadcast_port: int,
+        instances: dict,
         config: Optional[dict] = None,
-        instances: Optional[dict] = None,
     ):
 
         super().__init__(
@@ -32,9 +32,6 @@ class ZMQServer(RouterServer):
 
         self.log = logging.getLogger(self.__class__.__name__)
         self.config = config or {}
-
-        if instances is None:
-            raise ValueError("instances dictionary must be provided to ZMQServer")
 
         if "seqflow" in instances:
             self.seqflow: SeqFlow = instances["seqflow"]

@@ -14,8 +14,7 @@ import serial
 from typing import Optional
 from pydantic import BaseModel
 
-from mixology.devices.pump.peristaltic_pump import PumpDevice
-from mixology.devices.serial_device import SerialDevice
+from mixology.devices.pump.peristaltic_pump import SerialPeristalticPump
 
 
 class PumpConfig(BaseModel):
@@ -30,7 +29,7 @@ class PumpConfig(BaseModel):
     flow_reversed: int
 
 
-class IsmatecPeristalticPumpDevice(PumpDevice, SerialDevice):
+class IsmatecPeristalticPumpDevice(SerialPeristalticPump):
     """Integrated 1-file driver for Masterflex MasterSense pumps."""
 
     def __init__(self, **kwargs) -> None:

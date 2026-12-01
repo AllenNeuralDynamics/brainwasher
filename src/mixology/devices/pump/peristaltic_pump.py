@@ -3,6 +3,8 @@
 from abc import ABC, abstractmethod
 from typing import List
 
+from mixology.devices.serial_device import SerialDevice
+
 
 class PumpDevice():
     """Interface for peristaltic pump devices."""
@@ -73,3 +75,11 @@ class PumpDevice():
         if current_speed <= 0:
             return 0.0
         return (duration_s / 60.0) * current_speed
+
+
+class SerialPeristalticPump(PumpDevice, SerialDevice):
+    """Generic serial-connected peristaltic pump.
+
+    Vendor-specific (e.g. IsmatecPeristalticPumpDevice) and simulated pumps
+    derive from this, so callers can type against SerialPeristalticPump alone.
+    """

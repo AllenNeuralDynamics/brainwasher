@@ -1,11 +1,8 @@
 # seqflow.py
 
-from mixology.devices.selector.selector import SerialSelector
-from mixology.devices.pump.ismatec_peristaltic_pump import IsmatecPeristalticPumpDevice
-from mixology.devices.selector.mux import CascadedMux
+from mixology.devices.selector.serial_selector import SerialSelector
 from mixology.instrument import Instrument
-from mixology.devices.simulated_devices.peristaltic_pump import SimPeristalticPump
-from mixology.devices.simulated_devices.selector import SimSerialSelector
+from mixology.devices.pump.peristaltic_pump import SerialPeristalticPump
 from seqflow.seqflow_models import SeqFlowJob, SeqFlowJobStatus
 from seqflow.seqflow_config_model import SeqFlowConfig
 from threading import Lock
@@ -27,8 +24,8 @@ class SeqFlow(Instrument):
     def __init__(
         self,
         config: SeqFlowConfig,
-        pump: SimPeristalticPump | IsmatecPeristalticPumpDevice,
-        selector: SimSerialSelector | CascadedMux | SerialSelector,
+        pump: SerialPeristalticPump,
+        selector: SerialSelector,
         rxn_vessel: SlideContainer,
     ):
         super().__init__()
@@ -144,17 +141,12 @@ class SeqFlow(Instrument):
             return self.job_status.model_dump()
 
     def validate_job_against_instrument(self, job: SeqFlowJob):
-        """Validate that the job is compatible with the instrument."""
-        # TODO Add more validation checks for the instrument
+        """Validate that the job is compatible with the instrument.
+
+        Job-only checks (volume vs. duration) live in SeqFlowJob.
+        """
         for i, step in enumerate(job.protocol):
             total_vol = sum(step.solution.values()) if step.solution else 0.0
-
-            # Prevent undefined wait states (0 Volume without Duration)
-            if total_vol == 0.0 and step.duration_s is None:
-                raise ValueError(
-                    f"Validation failed at step {i + 1}: "
-                    f"Steps with 0.0mL volume (like heat/wait steps) must provide an explicit 'duration_s'."
-                )
 
             # Verify hardware capabilities (Valid Port Mapping)
             if total_vol > 0:
