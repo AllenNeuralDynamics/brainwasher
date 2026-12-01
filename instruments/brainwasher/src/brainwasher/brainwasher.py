@@ -196,7 +196,7 @@ class BrainWasher:
         try:
             if self.pump.is_busy():
                 self.pump.halt()
-        except Exception: # noqa: BLE001
+        except Exception:  # noqa: BLE001
             self.log.critical("Error halting pump.")
         self.deenergize_all_valves()
         self.mixer.stop_mixing()
@@ -1168,7 +1168,9 @@ class BrainWasher:
 
     @lock_flowpath
     def _squeeze_and_measure(
-        self, pump_compression_percent: float | None = None, measurement_time_s: float = 4.0
+        self,
+        pump_compression_percent: float | None = None,
+        measurement_time_s: float = 4.0,
     ):
         """Compress the syringe by `pump_compression_percent` and
         measure the chnage in pressure to flag if a leak is present.
