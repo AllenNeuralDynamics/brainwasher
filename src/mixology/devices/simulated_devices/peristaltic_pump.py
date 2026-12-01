@@ -1,10 +1,9 @@
 import logging
 from time import sleep
 
-from mixology.devices.pump.peristaltic_pump import PumpDevice
-from mixology.devices.serial_device import SerialDevice
+from mixology.devices.pump.peristaltic_pump import SerialPeristalticPump
 
-class SimPeristalticPump(PumpDevice, SerialDevice):
+class SimPeristalticPump(SerialPeristalticPump):
     """Simulated Peristaltic Pump for testing and offline development."""
 
     def __init__(self, name: str = "SimPump", flow_rate_mlpm: float = 1.5):
