@@ -293,7 +293,7 @@ class SeqFlow(Instrument):
         # Return file names without the .yml extension
         return [file.stem for file in protocol_dir.glob("*.yml")]
 
-    def start_by_protocol_name(self, protocol_name: str):
+    def start_protocol(self, protocol_name: str):
         """
         Loads a locally stored protocol by name, assigns it, and starts the run.
         """
@@ -302,7 +302,7 @@ class SeqFlow(Instrument):
         self.set_job(job)
         self.start_run(job)
 
-    def get_protocol_by_name(self, protocol_name: str) -> dict:
+    def get_protocol(self, protocol_name: str) -> dict:
         """
         Validate, calculate duration, and serialize a job by name.
         """
