@@ -41,9 +41,9 @@ def send_email(
                 "body": body,
             },
         )
-    except Exception as e:
+    except Exception:
         logger.exception(
-            f"Failed to send email: {e!s}",
+            "Failed to send email",
             extra={
                 "subject": subject,
                 "to": to,

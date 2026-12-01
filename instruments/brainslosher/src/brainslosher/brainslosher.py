@@ -283,7 +283,7 @@ class BrainSlosher(Instrument):
                 self.run_wash_step(duration_min=duration_min, solution=solution)
             except Exception as e:
                 self.log.error(f"Error while performing wash {i + 1}: {e!s}")
-                raise e
+                raise
             if self.pause_requested.is_set():
                 return
             # update state to reflect was wash finished
@@ -337,7 +337,7 @@ class BrainSlosher(Instrument):
         except Exception as e:
             self.log.error(f"Error running job: {e!s}.")
             message = BrainSlosherJobStatus(status="failed", message=str(e))
-            raise e
+            raise
 
         finally:
             with self.job_status_lock:
@@ -395,7 +395,7 @@ class BrainSlosher(Instrument):
 
         """
         # Validate solution
-        if solution not in self.config.selector_port_map.keys():
+        if solution not in self.config.selector_port_map:
             raise ValueError(
                 f"Solution {solution} is not currently plumbed based on config."
             )

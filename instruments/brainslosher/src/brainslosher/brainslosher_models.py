@@ -65,7 +65,7 @@ class Cycle(BaseModel):
 
 
 class BrainSlosherJob(Job):
-    protocol: list[Cycle] = list()
+    protocol: list[Cycle] = Field(default_factory=list)
     motor_speed_rpm: float = Field(
         ..., description="Speed of motor in rpms. Set to 0 to disable motor."
     )
