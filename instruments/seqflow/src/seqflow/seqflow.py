@@ -157,23 +157,12 @@ class SeqFlow(Instrument):
             return self.job_status
 
     def validate_job_against_instrument(self, job: SeqFlowJob):
-        """Validate that the job is compatible with the instrument."""
+        """Validate that the job is compatible with the instrument.
+
+        Job-only checks (volume vs. duration) live in SeqFlowJob.
+        """
         for i, step in enumerate(job.protocol):
             total_vol = sum(step.solution.values()) if step.solution else 0.0
-
-            # Prevent conflicting instructions (Volume + Duration)
-            if total_vol > 0 and step.duration_s is not None:
-                raise ValueError(
-                    f"Validation failed at step {i + 1}: "
-                    f"Cannot provide both a volume ({total_vol}mL) and an explicit duration ({step.duration_s}s)."
-                )
-
-            # Prevent undefined wait states (0 Volume without Duration)
-            if total_vol == 0.0 and step.duration_s is None:
-                raise ValueError(
-                    f"Validation failed at step {i + 1}: "
-                    f"Steps with 0.0mL volume (like heat/wait steps) must provide an explicit 'duration_s'."
-                )
 
             # Verify hardware capabilities (Valid Port Mapping)
             if total_vol > 0:
