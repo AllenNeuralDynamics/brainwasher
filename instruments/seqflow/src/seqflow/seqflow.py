@@ -1,10 +1,8 @@
 # seqflow.py
 
 from mixology.devices.selector.selector import SerialSelector
-from mixology.devices.selector.mux import CascadedMux
 from mixology.instrument import Instrument
 from mixology.devices.simulated_devices.peristaltic_pump import SimPeristalticPump
-from mixology.devices.simulated_devices.selector import SimSerialSelector
 from seqflow.seqflow_models import SeqFlowJob, SeqFlowJobStatus
 from seqflow.seqflow_config_model import SeqFlowConfig
 from threading import Lock
@@ -27,7 +25,7 @@ class SeqFlow(Instrument):
         self,
         config: SeqFlowConfig,
         pump: SimPeristalticPump,
-        selector: SimSerialSelector | CascadedMux | SerialSelector,
+        selector: SerialSelector,
         rxn_vessel: SlideContainer,
     ):
         super().__init__()

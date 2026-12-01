@@ -6,14 +6,16 @@ from pydantic import BaseModel, Field
 from abc import ABC, abstractmethod
 
 
-class Selector(ABC):
+class Selector(SerialDevice, ABC):
     """Base interface for all serial-connected selector devices."""
+
+    port_map: Dict[str, int]
 
     @abstractmethod
     def move_to_position(self, position: Union[int, str]) -> None:
         """Move the selector to the specified position."""
         ...
-        
+
 
 class SerialSelectorConfig(BaseModel):
     """Configuration for a single serial-connected selector unit."""
@@ -23,10 +25,18 @@ class SerialSelectorConfig(BaseModel):
 
 
 class SerialSelector(Selector, SerialDevice):
-    """Represents a single selector valve that communicates over a serial port."""
+    """Generic serial-connected selector.
+
+    Vendor-specific (e.g. ElveflowSelector), simulated and cascaded (CascadedMux)
+    selectors derive from this, so callers can type against SerialSelector alone.
+    """
+
+
+class ElveflowSelector(SerialSelector):
+    """Elveflow selector valve that communicates over a serial port."""
 
     def __init__(self, name: str, port: str, baudrate: int, position_map: Dict[str, int] = None):
-        """Initialize the SerialSelector with a name, serial port, and optional position map.
+        """Initialize the ElveflowSelector with a name, serial port, and optional position map.
             name: A unique name for the selector.
             port: The serial COM port to which the selector is connected.
             position_map: Optional dictionary mapping reagent names to port numbers.
