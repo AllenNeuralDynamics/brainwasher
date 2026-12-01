@@ -6,6 +6,7 @@ from pydantic import (
     Field,
     ValidationError,
     AfterValidator,
+    model_validator,
 )
 from mixology.job import Job
 from typing import Optional, Annotated, Any, Literal
@@ -96,6 +97,28 @@ class SeqFlowJob(Job):
         default_factory=list, description="A list of steps to be run in order."
     )
     resume_state: Optional[SeqFlowResumeState] = None
+
+    @model_validator(mode="after")
+    def validate_steps(self) -> "SeqFlowJob":
+        """Check each step's volume/duration. These checks only depend on the
+        job itself, not on the instrument it runs on."""
+        for i, step in enumerate(self.protocol):
+            total_vol = sum(step.solution.values()) if step.solution else 0.0
+
+            # Prevent conflicting instructions (Volume + Duration)
+            if total_vol > 0 and step.duration_s is not None:
+                raise ValueError(
+                    f"Validation failed at step {i + 1}: "
+                    f"Cannot provide both a volume ({total_vol}mL) and an explicit duration ({step.duration_s}s)."
+                )
+
+            # Prevent undefined wait states (0 Volume without Duration)
+            if total_vol == 0.0 and step.duration_s is None:
+                raise ValueError(
+                    f"Validation failed at step {i + 1}: "
+                    f"Steps with 0.0mL volume (like heat/wait steps) must provide an explicit 'duration_s'."
+                )
+        return self
 
     def get_duration_s(self, start_step: int = 0) -> float:
         """
