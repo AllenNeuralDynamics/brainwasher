@@ -16,12 +16,20 @@ jobs:
         include:
           - name: mixology-root
             working-directory: .
+            ruff-args: "--extend-exclude instruments"
+            run-tests: false
           - name: brainwasher
             working-directory: instruments/brainwasher
+            ruff-args: ""
+            run-tests: true
           - name: brainslosher
             working-directory: instruments/brainslosher
+            ruff-args: ""
+            run-tests: true
           - name: seqflow
             working-directory: instruments/seqflow
+            ruff-args: ""
+            run-tests: true
     steps:
       - uses: actions/checkout@v4
         with:
@@ -33,12 +41,13 @@ jobs:
 
       - name: Run ruff format check
         working-directory: ${{ matrix.working-directory }}
-        run: uvx ruff format --check
+        run: uvx ruff format --check ${{ matrix.ruff-args }}
 
       - name: Run ruff check
         working-directory: ${{ matrix.working-directory }}
-        run: uvx ruff check
+        run: uvx ruff check ${{ matrix.ruff-args }}
 
       - name: Run python unit tests
+        if: matrix.run-tests
         working-directory: ${{ matrix.working-directory }}
         run: uv run pytest
