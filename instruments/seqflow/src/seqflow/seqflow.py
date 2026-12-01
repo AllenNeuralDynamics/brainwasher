@@ -3,7 +3,13 @@
 from mixology.devices.selector.serial_selector import SerialSelector
 from mixology.instrument import Instrument
 from mixology.devices.pump.peristaltic_pump import SerialPeristalticPump
-from seqflow.seqflow_models import SeqFlowJob, SeqFlowJobStatus
+from mixology.devices.heater.heater import HeaterDevice
+from seqflow.seqflow_models import (
+    HeaterStageStatus,
+    SeqFlowHeaterStatus,
+    SeqFlowJob,
+    SeqFlowJobStatus,
+)
 from seqflow.seqflow_config_model import SeqFlowConfig
 from threading import Lock
 from mixology.devices.vessels import SlideContainer
@@ -27,16 +33,21 @@ class SeqFlow(Instrument):
         pump: SerialPeristalticPump,
         selector: SerialSelector,
         rxn_vessel: SlideContainer,
+        heater: HeaterDevice,
     ):
         super().__init__()
         self.config = config
         self.pump = pump
         self.selector = selector
         self.rxn_vessel = rxn_vessel
+        self.heater = heater
 
         # start devices
         self.pump.connect()
         self.selector.connect()
+        self.heater.connect()
+        # Validate the configured stage names at startup.
+        self.heater.set_active_stages(self.heater.active_stages)
 
         # attribute to track events that occur in job_worker
         self.job_status_lock = Lock()
@@ -73,7 +84,6 @@ class SeqFlow(Instrument):
         self._job = None
         with self.job_status_lock:
             self.job_status = SeqFlowJobStatus(status="idle")
-
 
     def start_run(self, job: dict | SeqFlowJob):
         """
@@ -113,6 +123,37 @@ class SeqFlow(Instrument):
         with self.job_status_lock:
             self.log.info(f"Job set and setting to {status}")
             self.job_status = SeqFlowJobStatus(status=status)
+
+    def set_active_heater_stages(self, stages: list[str]) -> None:
+        """Set the heater stages that heat steps turn on. Not allowed while running.
+
+        Args:
+            stages: Stage names from the heater config (`stage_names`); the keys
+                of `get_heater_status()["stages"]`.
+
+        Raises:
+            ValueError: If a stage name is not one of the heater's stages.
+        """
+        if self.job_status.status == "running":
+            self.log.warning("Cannot change heater stages while running.")
+            return
+        self.heater.set_active_stages(stages)
+
+    def get_heater_status(self) -> dict:
+        """Get each heater stage's temperature, heating state, and selection as a dict."""
+        temps_c = self.heater.get_temperatures_c()
+        heating = self.heater.get_stage_states()
+        status = SeqFlowHeaterStatus(
+            stages={
+                stage: HeaterStageStatus(
+                    temp_c=temp_c,
+                    heating=heating[stage],
+                    active=stage in self.heater.active_stages,
+                )
+                for stage, temp_c in temps_c.items()
+            }
+        )
+        return status.model_dump()
 
     def clear_status(self) -> None:
         """clear status of failed if possible."""
@@ -174,6 +215,8 @@ class SeqFlow(Instrument):
         Duration logic:
         - Solution Dispense Steps: Time is dynamically calculated from volume and flow rate.
         - Wait/Heat Steps: Uses the provided `duration_s` explicitly.
+        - Heat Steps (`temp_c` set): first waits for every heating stage to reach
+          `temp_c`; `duration_s` is the hold time after that.
 
         Args:
             solution (Optional[dict]): Solution name mapped to volume in mL (e.g., 
@@ -187,6 +230,14 @@ class SeqFlow(Instrument):
         """
         if self._job is None:
             raise ValueError("No job loaded. Please load a job before running a step.")
+
+        if temp_c is not None and not self.heater.heat_up(
+            temp_c, cancel=self.pause_requested
+        ):
+            # User paused during heat-up; the hold hasn't started, so the full
+            # duration_s remains.
+            self.resume_state_overrides.update(duration_s=duration_s)
+            return
 
         sol_name, vol = next(iter(solution.items())) if solution else (None, 0.0)
 
@@ -214,8 +265,11 @@ class SeqFlow(Instrument):
                     )
                     return
 
+        if temp_c is not None:
+            self.heater.turn_off()
         if sol_name in self.selector.port_map:
             self.pump.stop()
+
 
     def _run_job_worker(self, job: SeqFlowJob, job_path: Path):
         # Sync the newly loaded disk object back to our main memory!
@@ -246,6 +300,7 @@ class SeqFlow(Instrument):
             with self.job_status_lock:
                 self.job_status = message
             self.pump.stop()
+            self.heater.turn_off()
             self.rxn_vessel.purge_solution()
 
     def resume_run(self):
