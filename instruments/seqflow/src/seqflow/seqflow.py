@@ -295,7 +295,8 @@ class SeqFlow(Instrument):
 
     def start_protocol(self, protocol_name: str):
         """
-        Loads a locally stored protocol by name, assigns it, and starts the run.
+        Loads a locally stored protocol by name from the predefined protocol folder
+        specified in the config (`protocol_folder`), assigns it, and starts the run.
         """
         yaml_path = self._get_protocol_path(protocol_name)
         job: SeqFlowJob = self._load_job(str(yaml_path))
