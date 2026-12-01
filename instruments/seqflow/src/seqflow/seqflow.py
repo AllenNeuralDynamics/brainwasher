@@ -1,17 +1,14 @@
 # seqflow.py
 
-from mixology.devices.selector.selector import SerialSelector
-from mixology.devices.pump.ismatec_peristaltic_pump import IsmatecPeristalticPumpDevice
-from mixology.devices.selector.mux import CascadedMux
+from mixology.devices.selector.serial_selector import SerialSelector
 from mixology.instrument import Instrument
-from mixology.devices.simulated_devices.peristaltic_pump import SimPeristalticPump
-from mixology.devices.simulated_devices.selector import SimSerialSelector
+from mixology.devices.pump.peristaltic_pump import SerialPeristalticPump
 from seqflow.seqflow_models import SeqFlowJob, SeqFlowJobStatus
 from seqflow.seqflow_config_model import SeqFlowConfig
 from threading import Lock
 from mixology.devices.vessels import SlideContainer
 from datetime import datetime
-from typing import List, Union, Optional, Any, Literal
+from typing import List, Optional, Any, Literal
 from pathlib import Path
 import time
 import yaml
@@ -27,8 +24,8 @@ class SeqFlow(Instrument):
     def __init__(
         self,
         config: SeqFlowConfig,
-        pump: SimPeristalticPump | IsmatecPeristalticPumpDevice,
-        selector: SimSerialSelector | CascadedMux | SerialSelector,
+        pump: SerialPeristalticPump,
+        selector: SerialSelector,
         rxn_vessel: SlideContainer,
     ):
         super().__init__()
@@ -78,7 +75,7 @@ class SeqFlow(Instrument):
             self.job_status = SeqFlowJobStatus(status="idle")
 
 
-    def start_run(self, job: Union[dict, SeqFlowJob]):
+    def start_run(self, job: dict | SeqFlowJob):
         """
         Reset SeqFlow and start run
         :param job: job to run (can be a raw dictionary or a validated SeqFlowJob object)
@@ -103,7 +100,7 @@ class SeqFlow(Instrument):
 
         return None
 
-    def set_job(self, job: Union[dict, SeqFlowJob]) -> None:
+    def set_job(self, job: dict | SeqFlowJob) -> None:
         """Convenience method to set current job"""
         if self.job_status.status == "running":
             self.log.warning("Cannot set job when instrument is running. Please pause.")
@@ -144,8 +141,10 @@ class SeqFlow(Instrument):
             return self.job_status.model_dump()
 
     def validate_job_against_instrument(self, job: SeqFlowJob):
-        """Validate that the job is compatible with the instrument."""
-        # TODO Add more validation checks for the instrument
+        """Validate that the job is compatible with the instrument.
+
+        Job-only checks (volume vs. duration) live in SeqFlowJob.
+        """
         for i, step in enumerate(job.protocol):
             total_vol = sum(step.solution.values()) if step.solution else 0.0
 
@@ -294,16 +293,17 @@ class SeqFlow(Instrument):
         # Return file names without the .yml extension
         return [file.stem for file in protocol_dir.glob("*.yml")]
 
-    def start_by_protocol_name(self, protocol_name: str):
+    def start_protocol(self, protocol_name: str):
         """
-        Loads a locally stored protocol by name, assigns it, and starts the run.
+        Loads a locally stored protocol by name from the predefined protocol folder
+        specified in the config (`protocol_folder`), assigns it, and starts the run.
         """
         yaml_path = self._get_protocol_path(protocol_name)
         job: SeqFlowJob = self._load_job(str(yaml_path))
         self.set_job(job)
         self.start_run(job)
 
-    def get_protocol_by_name(self, protocol_name: str) -> dict:
+    def get_protocol(self, protocol_name: str) -> dict:
         """
         Validate, calculate duration, and serialize a job by name.
         """

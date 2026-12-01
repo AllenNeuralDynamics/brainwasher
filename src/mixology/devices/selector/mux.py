@@ -5,8 +5,7 @@ import serial
 import math
 import time
 from typing import Optional, List, Dict, Union
-from mixology.devices.selector.selector import Selector, SerialSelector, SerialSelectorConfig
-from mixology.devices.serial_device import SerialDevice
+from mixology.devices.selector.serial_selector import ElveflowSelector, SerialSelector, SerialSelectorConfig
 from pydantic import BaseModel, Field
 
 
@@ -20,19 +19,19 @@ class CascadedMuxConfig(BaseModel):
     settle_seconds: float
 
 
-class CascadedMux(Selector, SerialDevice):
+class CascadedMux(SerialSelector):
     """Cascaded fluid selector multiplexer.
 
     Manages a scalable number of serial-connected rotary valves
     to select reagent sources by name.
     """
 
-    def __init__(self, selectors: List[SerialSelector], position_map: Dict[str, int],
+    def __init__(self, selectors: List[ElveflowSelector], position_map: Dict[str, int],
                  unit_port_count: int = 11, passthrough_port: int = 12,
                  settle_seconds: float = 2) -> None:
         """
         Args:
-            selectors: List[SerialSelector] objects for each selector.
+            selectors: List[ElveflowSelector] objects for each selector.
             position_map: Dictionary mapping reagent names to port addresses.
             unit_port_count: Number of reagent ports on a single selector.
             passthrough_port: Port used for cascading to the next selector.
@@ -60,7 +59,7 @@ class CascadedMux(Selector, SerialDevice):
                     f"{len(self.config.selectors)} are configured."
                 )
 
-        self.sub_selectors: List[SerialSelector] = selectors
+        self.sub_selectors: List[ElveflowSelector] = selectors
 
     def connect(self) -> None:
         """Open serial connections to all selectors."""
@@ -153,7 +152,7 @@ if __name__ == "__main__":
     from time import sleep
 
     # Assuming these are properly importable in your actual environment
-    from mixology.devices.selector.selector import SerialSelector, SerialSelectorConfig
+    from mixology.devices.selector.serial_selector import ElveflowSelector
     from mixology.devices.selector.mux import CascadedMux
 
     logging.basicConfig(level=logging.DEBUG)
@@ -165,8 +164,8 @@ if __name__ == "__main__":
         "lagavulin": 13,
     }
 
-    selector1 = SerialSelector(name="selector1", port="COM1", baudrate=9600)
-    selector2 = SerialSelector(name="selector2", port="COM2", baudrate=9600)
+    selector1 = ElveflowSelector(name="selector1", port="COM1", baudrate=9600)
+    selector2 = ElveflowSelector(name="selector2", port="COM2", baudrate=9600)
 
     # Instantiate the CascadedMux with the correct signature
     mux = CascadedMux(

@@ -6,7 +6,6 @@ from pydantic import (
     Field,
     ValidationError,
     AfterValidator,
-    computed_field,
     model_validator,
 )
 from mixology.job import Job
@@ -104,10 +103,18 @@ class SeqFlowJob(Job):
     resume_state: Optional[SeqFlowResumeState] = None
 
     @model_validator(mode="after")
-    def validate_protocol_steps(self):
-        """Ensure every step has a defined duration."""
+    def validate_steps(self) -> "SeqFlowJob":
+        """Check each step's volume/duration. These checks only depend on the
+        job itself, not on the instrument it runs on."""
         for i, step in enumerate(self.protocol):
             total_vol = sum(step.solution.values()) if step.solution else 0.0
+
+            # Prevent conflicting instructions (Volume + Duration)
+            if total_vol > 0 and step.duration_s is not None:
+                raise ValueError(
+                    f"Validation failed at step {i + 1}: "
+                    f"Cannot provide both a volume ({total_vol}mL) and an explicit duration ({step.duration_s}s)."
+                )
 
             # Prevent undefined wait states (0 Volume without Duration)
             if total_vol == 0.0 and step.duration_s is None:
@@ -115,33 +122,9 @@ class SeqFlowJob(Job):
                     f"Validation failed at step {i + 1}: "
                     f"Steps with 0.0mL volume (like heat/wait steps) must provide an explicit 'duration_s'."
                 )
-
-            # Prevent undefined dispense durations (Volume without Flow Rate)
-            if total_vol > 0 and step.flow_rate_mlpm <= 0:
-                raise ValueError(
-                    f"Validation failed at step {i + 1}: "
-                    f"Steps with {total_vol}mL volume must provide a positive 'flow_rate_mlpm'."
-                )
         return self
 
-    @computed_field
-    @property
-    def remaining_duration_s(self) -> float:
-        """
-        Duration in seconds still left to run: the whole job before it starts,
-        0 once it has finished. For a paused job, the step it paused in counts
-        only its remaining time.
-        """
-        events = self.history.events if self.history else None
-        if events and events[-1].type == "end":
-            return 0.0
-        if self.resume_state is None:
-            return self.get_duration_s()
-        return self.get_duration_s(self.resume_state.step, self.resume_state.overrides)
-
-    def get_duration_s(
-        self, start_step: int = 0, overrides: Optional[dict] = None
-    ) -> float:
+    def get_duration_s(self, start_step: int = 0) -> float:
         """
         Total job duration in seconds starting from the specified step.
         Note: Because `protocol` is a list of SeqFlowSteps, `start_step`
