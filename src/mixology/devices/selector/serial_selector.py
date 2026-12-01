@@ -6,7 +6,7 @@ from pydantic import BaseModel, Field
 from abc import ABC, abstractmethod
 
 
-class Selector(SerialDevice, ABC):
+class Selector(ABC):
     """Base interface for all serial-connected selector devices."""
 
     port_map: Dict[str, int]

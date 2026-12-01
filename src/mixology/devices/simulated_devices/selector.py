@@ -3,7 +3,7 @@
 import logging
 from typing import Union, Dict
 
-from mixology.devices.selector.selector import SerialSelector
+from mixology.devices.selector.serial_selector import SerialSelector
 
 
 class SimSelector:

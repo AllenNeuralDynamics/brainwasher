@@ -1,6 +1,6 @@
 # seqflow.py
 
-from mixology.devices.selector.selector import SerialSelector
+from mixology.devices.selector.serial_selector import SerialSelector
 from mixology.instrument import Instrument
 from mixology.devices.simulated_devices.peristaltic_pump import SimPeristalticPump
 from seqflow.seqflow_models import SeqFlowJob, SeqFlowJobStatus

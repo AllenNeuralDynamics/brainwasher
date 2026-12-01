@@ -53,13 +53,13 @@ devices:
         name: "simPump"
         flow_rate_mlpm: 1.5
   sub_selector_1:
-    class: mixology.devices.selector.selector.ElveflowSelector
+    class: mixology.devices.selector.serial_selector.ElveflowSelector
     kwds:
       name: "ElveflowSelector_1"
       port: "COM6"
       baudrate: 9600
   sub_selector_2:
-    class: mixology.devices.selector.selector.ElveflowSelector
+    class: mixology.devices.selector.serial_selector.ElveflowSelector
     kwds:
       name: "ElveflowSelector_2"
       port: "COM5"

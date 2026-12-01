@@ -5,7 +5,7 @@ import serial
 import math
 import time
 from typing import Optional, List, Dict, Union
-from mixology.devices.selector.selector import ElveflowSelector, SerialSelector, SerialSelectorConfig
+from mixology.devices.selector.serial_selector import ElveflowSelector, SerialSelector, SerialSelectorConfig
 from pydantic import BaseModel, Field
 
 
@@ -152,7 +152,7 @@ if __name__ == "__main__":
     from time import sleep
 
     # Assuming these are properly importable in your actual environment
-    from mixology.devices.selector.selector import ElveflowSelector
+    from mixology.devices.selector.serial_selector import ElveflowSelector
     from mixology.devices.selector.mux import CascadedMux
 
     logging.basicConfig(level=logging.DEBUG)
