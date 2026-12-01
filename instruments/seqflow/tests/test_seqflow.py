@@ -35,7 +35,7 @@ def seqflow(tmp_path):
 def test_protocol_is_valid(seqflow, protocol_file):
     job = SeqFlowJob(**yaml.safe_load(protocol_file.read_text()))
     seqflow.validate_job_against_instrument(job)
-    assert job.total_duration_s > 0
+    assert job.remaining_duration_s > 0
 
 
 def test_start_run_rejects_dispense_without_flow_rate(seqflow):
@@ -55,7 +55,7 @@ def test_total_duration_of_job_paused_mid_wait():
         protocol=[{"duration_s": 600}, {"duration_s": 60}],
         resume_state={"step": 0, "overrides": {"duration_s": 10}},  # paused 590 s in
     )
-    assert job.total_duration_s == pytest.approx(70)
+    assert job.remaining_duration_s == pytest.approx(70)
 
 
 def test_total_duration_of_job_paused_mid_dispense():
@@ -72,4 +72,4 @@ def test_total_duration_of_job_paused_mid_dispense():
             "overrides": {"duration_s": 20, "solution": {"pbst": 0.5}},
         },
     )
-    assert job.total_duration_s == pytest.approx(80)
+    assert job.remaining_duration_s == pytest.approx(80)

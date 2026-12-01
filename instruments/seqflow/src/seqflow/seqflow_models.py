@@ -132,7 +132,7 @@ class SeqFlowJob(Job):
                 )
         return self
 
-    @computed_field
+    @computed_field  # type: ignore[prop-decorator]
     @property
     def remaining_duration_s(self) -> float:
         """
