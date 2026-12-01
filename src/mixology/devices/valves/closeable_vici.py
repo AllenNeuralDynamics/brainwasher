@@ -19,7 +19,7 @@ class CloseableVICI(VICI):
     position *between* two positions, effectively acting like a normal
     `RotaryShearValve` but with twice as many positions."""
 
-    def __init__(self, serial: Serial, port_count: int, port_map: dict = None):
+    def __init__(self, serial: Serial, port_count: int, port_map: dict | None = None):
         """
         :param port_count: Number of physical selectable ports (not including
             the outlet) that the valve can select between). This is distinct
@@ -32,7 +32,8 @@ class CloseableVICI(VICI):
         # double every current position value.
         # map every other port to a "closed" position.
         self.port_count = port_count
-        self.port_map = port_map  # Unused but saved for interface access.
+        # Unused but saved for interface access.
+        self.port_map = port_map if port_map is not None else {}
         # create a dictionary {'1': 1, '2': 2, ..., 'n': n}
         self._port_map = dict(
             zip(
@@ -41,7 +42,7 @@ class CloseableVICI(VICI):
             )
         )
         # Add user-specified overrides.
-        self._port_map.update(port_map if port_map is not None else {})
+        self._port_map.update(self.port_map)
         # Convert to VICI range (2x as many positions) to pass to parent class.
         position_map = {
             c: self._to_nearest_hw_position(i, open=True)

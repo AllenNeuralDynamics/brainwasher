@@ -33,7 +33,7 @@ class RCTBasic:
             self.ser.reset_input_buffer()
             self.ser.reset_output_buffer()
         except SerialException:
-            logging.error(
+            self.log.error(
                 "Error: could not open connection to the RCT Basic"
                 "device. Is the device plugged in and powered on? Is "
                 "another program using it?"
@@ -54,11 +54,11 @@ class RCTBasic:
         return self.send(self._format_cmd(Cmd.get_stir_speed_setpoint))
 
     def set_stir_speed(self, rpm: int):
-        rpm = round(rpm)
-        return self.send(self._format_cmd(Cmd.set_stir_speed_setpoint, rpm))
+        rpm_str = str(rpm)
+        return self.send(self._format_cmd(Cmd.set_stir_speed_setpoint, rpm_str))
 
     def enable_heater(self):
-        return sel.send(self._format_cmd(Cmd.enable_heater))
+        return self.send(self._format_cmd(Cmd.enable_heater))
 
     def disable_heater(self):
         return self.send(self._format_cmd(Cmd.disable_heater))
@@ -120,7 +120,7 @@ class RCTBasic:
             error_enum = ErrorCode(reply.rstrip("\r\n"))
             raise RuntimeError(
                 "Error: device replied with error code "
-                f"{error_num.name}, code: {error_num.value}."
+                f"{error_enum.name}, code: {error_enum.value}."
             )
         except ValueError:
             pass

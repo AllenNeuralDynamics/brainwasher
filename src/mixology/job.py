@@ -5,7 +5,7 @@ from functools import cached_property
 from pathlib import Path
 from typing import Literal
 
-from pydantic import BaseModel, field_serializer
+from pydantic import BaseModel, Field, field_serializer
 
 
 class SourceProtocol(BaseModel):
@@ -54,7 +54,7 @@ class ResumeState(BaseModel):
 
 
 class History(BaseModel):
-    events: list[Event] | None = list()
+    events: list[Event] | None = Field(default_factory=list)
 
 
 class Job(BaseModel):
@@ -63,7 +63,7 @@ class Job(BaseModel):
     name: str
     starting_solution: dict[str, float]
     source_protocol: SourceProtocol | None = SourceProtocol()
-    protocol: list[Step] | None = list()
+    protocol: list[Step] | None = Field(default_factory=list)
     resume_state: ResumeState | None = None
     history: History | None = History()
 
@@ -74,28 +74,28 @@ class Job(BaseModel):
     @cached_property
     def chemicals(self) -> set[str]:
         """Extract set of chemicals from all solutions across all steps"""
-        step_components = set(
-            [chemical for step in self.protocol for chemical in step.components]
-        )
+        step_components = {
+            chemical for step in self.protocol for chemical in step.components
+        }
         # Include starting solution chemicals.
         return step_components | set(self.starting_solution.keys())
 
-    def record_start(self, timestamp: datetime = None):
+    def record_start(self, timestamp: datetime | None = None):
         """Record a start event to the job's history."""
         timestamp = timestamp if timestamp else datetime.now(UTC)
         self.history.events.append(StartEvent(timestamp=timestamp))
 
-    def record_finish(self, timestamp: datetime = None):
+    def record_finish(self, timestamp: datetime | None = None):
         """Record a finish event to the job's history."""
         timestamp = timestamp if timestamp else datetime.now(UTC)
         self.history.events.append(FinishEvent(timestamp=timestamp))
 
-    def record_pause(self, timestamp: datetime = None):
+    def record_pause(self, timestamp: datetime | None = None):
         """Record a finish event to the job's history."""
         timestamp = timestamp if timestamp else datetime.now(UTC)
         self.history.events.append(PauseEvent(timestamp=timestamp))
 
-    def record_resume(self, timestamp: datetime = None):
+    def record_resume(self, timestamp: datetime | None = None):
         """Record a finish event to the job's history."""
         timestamp = timestamp if timestamp else datetime.now(UTC)
         self.history.events.append(ResumeEvent(timestamp=timestamp))
@@ -111,10 +111,8 @@ class Job(BaseModel):
     def purge_history(self):
         self.history = History()
 
-    def set_source_protocol(self, path: Path, access_timestamp: datetime = None):
-        access_timestamp = (
-            access_timestamp if access_timestamp else datetime.now(UTC)
-        )
+    def set_source_protocol(self, path: Path, access_timestamp: datetime | None = None):
+        access_timestamp = access_timestamp if access_timestamp else datetime.now(UTC)
         self.source_protocol = SourceProtocol(path=path, accessed=access_timestamp)
 
     def model_dump(self, **kwargs):

@@ -3,10 +3,9 @@
 from enum import IntEnum
 from struct import unpack
 
+from mixology.devices.mixer import PWMMixer
 from pyharp.device import Device, MessageType
 from pyharp.messages import HarpMessage, WriteU8HarpMessage
-
-from mixology.devices.mixer import PWMMixer
 
 
 class AppRegs(IntEnum):
@@ -52,7 +51,7 @@ class HarpPWMMixer(PWMMixer):
         frequency_hz: float = 20000,
         min_duty_cycle_percent: float = 40,
         max_duty_cycle_percent: float = 100,
-        name: str = None,
+        name: str | None = None,
     ):
         self.device = Device(com_port)
         self.channel = channel
@@ -68,7 +67,6 @@ class HarpPWMMixer(PWMMixer):
 
     def _send(self, msg_type, register, data):
         reply = self.device.send(msg_type(register, data).frame)
-        data_fmt = "<ffL"
         if reply.message_type == MessageType.WRITE_ERROR:
             raise RuntimeError(
                 f"Sending: {msg_type}({register}, {data}) replied with a WRITE_ERROR."
