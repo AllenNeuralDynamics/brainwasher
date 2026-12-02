@@ -1,5 +1,7 @@
-import pytest
 from unittest.mock import MagicMock
+
+import pytest
+from mixology.devices.vessels import ReactionVessel
 
 from brainslosher.brainslosher import BrainSlosher
 from brainslosher.brainslosher_models import (
@@ -7,7 +9,6 @@ from brainslosher.brainslosher_models import (
     BrainSlosherJob,
     Cycle,
 )
-from mixology.devices.vessels import ReactionVessel
 
 
 @pytest.fixture
@@ -63,7 +64,7 @@ def test_withdraw_and_dispense_chunks(brainslosher, pump):
     brainslosher.withdraw_and_dispense_solution("PBS", 10.0, "chamber")
 
     # 10 ml with 4.5 ml syringe → 3 cycles. Chamber drained in init so called 4
-    assert pump.withdraw.call_count == 4  
+    assert pump.withdraw.call_count == 4
     assert pump.dispense.call_count == 4
 
 
@@ -75,9 +76,7 @@ def test_run_wash_empty_vessel(monkeypatch, brainslosher):
 
     # patch perf_counter
     times = iter([0, 600])
-    monkeypatch.setattr(
-        "brainslosher.brainslosher.perf_counter", lambda: next(times)
-    )
+    monkeypatch.setattr("brainslosher.brainslosher.perf_counter", lambda: next(times))
     brainslosher.run_wash_step(10, "PBS")
 
     # check chamber was prepped
@@ -95,9 +94,7 @@ def test_run_wash_full_vessel(monkeypatch, brainslosher):
 
     # patch perf_counter
     times = iter([0, 600])
-    monkeypatch.setattr(
-        "brainslosher.brainslosher.perf_counter", lambda: next(times)
-    )
+    monkeypatch.setattr("brainslosher.brainslosher.perf_counter", lambda: next(times))
     brainslosher.rxn_vessel.add_solution(something_else=10)
     brainslosher.run_wash_step(10, "PBS")
 
@@ -116,15 +113,13 @@ def test_run_wash_pause(monkeypatch, brainslosher):
 
     # patch perf_counter
     times = iter([0, 376, 382])
-    monkeypatch.setattr(
-        "brainslosher.brainslosher.perf_counter", lambda: next(times)
-    )
+    monkeypatch.setattr("brainslosher.brainslosher.perf_counter", lambda: next(times))
 
     # setup conditions to pause
     brainslosher.job_worker = MagicMock()
     brainslosher.job_worker.is_alive.return_value = True
-    brainslosher.prime_line.side_effect = (
-        lambda solution: brainslosher.pause_requested.set()
+    brainslosher.prime_line.side_effect = lambda solution: (
+        brainslosher.pause_requested.set()
     )
 
     brainslosher.run_wash_step(10.6, "PBS")
@@ -157,6 +152,19 @@ def test_pause_run_step(brainslosher):
         brainslosher.run_step(solution="PBS", duration_min=5, washes=5)
 
     assert brainslosher.resume_state_overrides["washes"] == 4
+
+
+def test_start_run_raises_when_job_overflows_waste(brainslosher):
+    brainslosher.waste.add_solution(PBS=4900)
+    job = BrainSlosherJob(
+        name="overflow_job",
+        starting_solution={},
+        protocol=[Cycle(solution="PBS", duration_min=1, washes=1)],
+        motor_speed_rpm=20,
+    )
+
+    with pytest.raises(ValueError, match="waste"):
+        brainslosher.start_run(job)
 
 
 def test_run_job(brainslosher, tmp_path):
@@ -213,7 +221,7 @@ def test_resume_job(brainslosher, tmp_path, config):
 
     def fake_run_step(**kwargs):
         brainslosher.resume_state_overrides.update({"duration_min": 5, "washes": 1})
-        brainslosher.rxn_vessel.add_solution(**{"PBS": config.fill_volume_ml * 1000})
+        brainslosher.rxn_vessel.add_solution(PBS=config.fill_volume_ml * 1000)
         brainslosher.pause_requested.set()
 
     brainslosher.run_step = MagicMock(side_effect=fake_run_step)
