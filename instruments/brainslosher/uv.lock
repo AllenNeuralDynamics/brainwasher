@@ -44,10 +44,10 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "datetime", specifier = ">=5.5" },
-    { name = "device-spinner", git = "ssh://git@github.com/AllenNeuralDynamics/device-spinner.git?rev=3a2d201588e0cabac762d1e1a33d5e6339ec27c0" },
+    { name = "device-spinner", git = "https://github.com/AllenNeuralDynamics/device-spinner.git?rev=3a2d201588e0cabac762d1e1a33d5e6339ec27c0" },
     { name = "email-validator", specifier = ">=2.3.0" },
     { name = "mixology", git = "https://github.com/AllenNeuralDynamics/brainwasher.git?rev=v1.0.0" },
-    { name = "one-liner", git = "ssh://git@github.com/AllenNeuralDynamics/one-liner.git?rev=22aa37370c3678726ebacb2f0a2e8ae263a94704" },
+    { name = "one-liner", git = "https://github.com/AllenNeuralDynamics/one-liner.git?rev=22aa37370c3678726ebacb2f0a2e8ae263a94704" },
     { name = "pydantic", specifier = ">=2.11.4" },
     { name = "pydantic-settings", specifier = ">=2.12.0" },
     { name = "pyyaml", specifier = ">=6.0.2" },
@@ -167,7 +167,7 @@ wheels = [
 [[package]]
 name = "device-spinner"
 version = "0.0.3"
-source = { git = "ssh://git@github.com/AllenNeuralDynamics/device-spinner.git?rev=3a2d201588e0cabac762d1e1a33d5e6339ec27c0#3a2d201588e0cabac762d1e1a33d5e6339ec27c0" }
+source = { git = "https://github.com/AllenNeuralDynamics/device-spinner.git?rev=3a2d201588e0cabac762d1e1a33d5e6339ec27c0#3a2d201588e0cabac762d1e1a33d5e6339ec27c0" }
 dependencies = [
     { name = "pydantic" },
     { name = "pyyaml" },
@@ -347,7 +347,7 @@ wheels = [
 [[package]]
 name = "one-liner"
 version = "0.1.1.dev2"
-source = { git = "ssh://git@github.com/AllenNeuralDynamics/one-liner.git?rev=22aa37370c3678726ebacb2f0a2e8ae263a94704#22aa37370c3678726ebacb2f0a2e8ae263a94704" }
+source = { git = "https://github.com/AllenNeuralDynamics/one-liner.git?rev=22aa37370c3678726ebacb2f0a2e8ae263a94704#22aa37370c3678726ebacb2f0a2e8ae263a94704" }
 dependencies = [
     { name = "orjson" },
     { name = "pydantic" },

@@ -13,7 +13,7 @@ dependencies = [
     "runze-control",
     "inpromptu",
     "igraph>=0.11.5",
-    "device-spinner @ git+ssh://git@github.com/AllenNeuralDynamics/device-spinner.git@main",
+    "device-spinner @ git+https://github.com/AllenNeuralDynamics/device-spinner.git@main",
     "runze-control @ git+https://github.com/AllenNeuralDynamics/runze-control.git@main",
     "inpromptu @ git+https://github.com/Poofjunior/inpromptu.git@main",
 ]

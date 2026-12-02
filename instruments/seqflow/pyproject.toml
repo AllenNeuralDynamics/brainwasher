@@ -12,8 +12,8 @@ readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
     "mixology @ git+https://github.com/AllenNeuralDynamics/brainwasher.git@v1.0.0",
-    "device-spinner @ git+ssh://git@github.com/AllenNeuralDynamics/device-spinner.git",
-    "one-liner @ git+ssh://git@github.com/AllenNeuralDynamics/one-liner.git@main",
+    "device-spinner @ git+https://github.com/AllenNeuralDynamics/device-spinner.git",
+    "one-liner @ git+https://github.com/AllenNeuralDynamics/one-liner.git@main",
     "pydantic>=2.0.0",
     "pyyaml>=6.0.2",
     "ficus @ git+https://github.com/AllenNeuralDynamics/ficus.git",
