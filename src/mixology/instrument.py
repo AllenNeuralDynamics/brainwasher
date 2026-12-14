@@ -1,12 +1,14 @@
 """Instrument base class"""
 
-from abc import abstractmethod
-from pathlib import Path
-from mixology.job import Job
-from threading import Thread, Event
 import logging
+from abc import abstractmethod
 from datetime import timedelta
+from pathlib import Path
+from threading import Event, Thread
+
 import yaml
+
+from mixology.job import Job
 
 
 class Instrument:
@@ -15,7 +17,7 @@ class Instrument:
     ):
         self.log = logging.getLogger(__name__ + "." + self.__class__.__name__)
         self.rxn_vessel = None
-        self.job_worker: Thread = None
+        self.job_worker: Thread | None = None
         self.pause_requested: Event = Event()
 
     def run(self, job_path: str):
@@ -24,7 +26,7 @@ class Instrument:
             raise ValueError("Cannot run another job while an existing job is running.")
         job = self._load_job(job_path)
         self.validate_job_against_instrument(job)
-        logging.debug("Launching job worker thread.")
+        self.log.debug("Launching job worker thread.")
         # Run job in a separate thread to lock out flowpath
         # and support pause/resume control.
         self.job_worker = Thread(
@@ -44,9 +46,9 @@ class Instrument:
         with open(job_path) as yaml_stream:
             self.log.debug(f"Loading job from: {job_path.absolute()}")
             job_dict = yaml.safe_load(yaml_stream)
-            logging.debug("Validating job from file.")
+            self.log.debug("Validating job from file.")
             job = job_class(**job_dict)  # validate
-            logging.debug("Job is a valid job.")
+            self.log.debug("Job is a valid job.")
             return job
 
     @abstractmethod
@@ -132,8 +134,8 @@ class Instrument:
                     self.log.info("System paused.")
                     return  # Will execute finally block first.
             except Exception as e:
-                self.log.error(f"Error while running step {step}: {str(e)}")
-                raise e
+                self.log.error(f"Error while running step {step}: {e!s}")
+                raise
             finally:
                 # Always save the current step in case of an unhandled exception
                 # or power failure.

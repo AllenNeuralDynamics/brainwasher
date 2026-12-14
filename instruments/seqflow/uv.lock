@@ -210,8 +210,8 @@ wheels = [
 
 [[package]]
 name = "device-spinner"
-version = "0.0.3"
-source = { git = "ssh://git@github.com/AllenNeuralDynamics/device-spinner.git#3a2d201588e0cabac762d1e1a33d5e6339ec27c0" }
+version = "0.0.6"
+source = { git = "https://github.com/AllenNeuralDynamics/device-spinner.git#4f0e0a6fa9e8c55018c19d127824ba6c3a0f670f" }
 dependencies = [
     { name = "pydantic" },
     { name = "pyyaml" },
@@ -914,11 +914,12 @@ wheels = [
 
 [[package]]
 name = "one-liner"
-version = "0.1.1.dev11"
-source = { git = "ssh://git@github.com/AllenNeuralDynamics/one-liner.git?rev=main#f18a140726509d3508be24f25ac83d1317318831" }
+version = "0.2.0"
+source = { git = "https://github.com/AllenNeuralDynamics/one-liner.git?rev=main#234412854e712813d6d83a8922af76534944131a" }
 dependencies = [
     { name = "orjson" },
     { name = "pydantic" },
+    { name = "pytest-reraise" },
     { name = "pyzmq" },
     { name = "tenacity" },
 ]
@@ -1295,6 +1296,18 @@ wheels = [
 ]
 
 [[package]]
+name = "pytest-reraise"
+version = "2.1.2"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "pytest" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/37/9b/efba721806e9018eee657dda66ffeaca7b5e6de26718b5e5aa7e62f60b03/pytest-reraise-2.1.2.tar.gz", hash = "sha256:5ab59bd0e2028be095289e6dfc9e36cc0b56936465278f3223e81bea0f2d1c70", size = 5158, upload-time = "2022-09-20T17:26:06.52Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/00/35/15734aa39373983adf25cd43a1d76305befe763e45880d3a9dfe4b7a2410/pytest_reraise-2.1.2-py3-none-any.whl", hash = "sha256:c22430d33b2cc18905959d7af28978e371113fcc6ef67b5fec95efcd80b88c16", size = 5207, upload-time = "2022-09-20T17:26:07.745Z" },
+]
+
+[[package]]
 name = "python-dateutil"
 version = "2.9.0.post0"
 source = { registry = "https://pypi.org/simple" }
@@ -1635,10 +1648,10 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "device-spinner", git = "ssh://git@github.com/AllenNeuralDynamics/device-spinner.git" },
+    { name = "device-spinner", git = "https://github.com/AllenNeuralDynamics/device-spinner.git" },
     { name = "ficus", git = "https://github.com/AllenNeuralDynamics/ficus.git" },
     { name = "mixology", git = "https://github.com/AllenNeuralDynamics/brainwasher.git?rev=v1.0.0" },
-    { name = "one-liner", git = "ssh://git@github.com/AllenNeuralDynamics/one-liner.git?rev=main" },
+    { name = "one-liner", git = "https://github.com/AllenNeuralDynamics/one-liner.git?rev=main" },
     { name = "pydantic", specifier = ">=2.0.0" },
     { name = "pyyaml", specifier = ">=6.0.2" },
 ]

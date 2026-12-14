@@ -1,23 +1,26 @@
 """Raspberry Pi Valve Controller PWM-based Mixer"""
 
-from mixology.devices.mixer import PWMMixer
+from types import MappingProxyType
+
 from rpi_hardware_pwm import HardwarePWM
+
+from mixology.devices.mixer import PWMMixer
 
 
 class RaspberryPiPWMMixer(PWMMixer):
     """An open loop mixing device."""
 
-    PI5_GPIO_PIN_TO_CHANNEL = {12: 0, 13: 1, 18: 2, 19: 3}
+    PI5_GPIO_PIN_TO_CHANNEL = MappingProxyType({12: 0, 13: 1, 18: 2, 19: 3})
 
     def __init__(
         self,
-        gpio_pin: str,
+        gpio_pin: int,
         frequency_hz: float = 20000,
         min_rpm: float = 333.0,
         max_rpm: float = 6000.0,
         min_duty_cycle_percent: float = 40,
         max_duty_cycle_percent: float = 100,
-        name: str = None,
+        name: str | None = None,
     ):
         self.pwm_chan = self.__class__.PI5_GPIO_PIN_TO_CHANNEL[gpio_pin]
         self.pwm = HardwarePWM(pwm_channel=self.pwm_chan, hz=frequency_hz, chip=0)

@@ -1,14 +1,15 @@
 """PWM Mosfet based Mixer"""
 
-from mixology.devices.mixer import Mixer
 import lib8mosind
+
+from mixology.devices.mixer import Mixer
 
 
 class OnOffMixer(Mixer):
     """An open loop mixing device."""
 
     def __init__(
-        self, board_address: int, channel: int, max_rpm: float, name: str = None
+        self, board_address: int, channel: int, max_rpm: float, name: str | None = None
     ):
         super().__init__(max_rpm=max_rpm, name=name)
         self.board_address = board_address
@@ -32,7 +33,7 @@ class SequentMixer(Mixer):
         channel: int,
         max_rpm: float,
         invert: bool = False,
-        name: str = None,
+        name: str | None = None,
     ):
         super().__init__(max_rpm=max_rpm, name=name)
         self.board_address = board_address
