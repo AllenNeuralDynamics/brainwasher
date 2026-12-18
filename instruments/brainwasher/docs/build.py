@@ -1,4 +1,3 @@
-import ast
 import logging
 import shutil
 from pathlib import Path
@@ -19,7 +18,9 @@ TO_COPY = ["examples", "LICENSE"]
 log = logging.getLogger("mkdocs")
 
 
-def discover_python_modules(package_root: Path, include_private: bool = False) -> list[str]:
+def discover_python_modules(
+    package_root: Path, include_private: bool = False
+) -> list[str]:
     modules = []
 
     def _find_modules(current_path: Path, prefix: str = "") -> None:
@@ -45,7 +46,9 @@ def discover_python_modules(package_root: Path, include_private: bool = False) -
     return sorted(modules)
 
 
-def discover_module_files(module_path: Path, include_private: bool = False) -> list[str]:
+def discover_module_files(
+    module_path: Path, include_private: bool = False
+) -> list[str]:
     files = []
     if not module_path.exists() or not module_path.is_dir():
         return files
@@ -86,12 +89,16 @@ def generate_api_structure() -> dict[str, list[dict[str, str]]]:
 
         # Add the module's __init__.py as the main module entry
         safe_module_name = module_name.replace(".", "_")
-        module_structure.append({module_name: f"api/{safe_module_name}/{safe_module_name}.md"})
+        module_structure.append(
+            {module_name: f"api/{safe_module_name}/{safe_module_name}.md"}
+        )
 
         module_files = discover_module_files(module_path, INCLUDE_PRIVATE_MODULES)
         for file_name in module_files:
             safe_file_name = file_name.replace(".", "_")
-            module_structure.append({file_name: f"api/{safe_module_name}/{safe_file_name}.md"})
+            module_structure.append(
+                {file_name: f"api/{safe_module_name}/{safe_file_name}.md"}
+            )
 
         (API_DIR / safe_module_name).mkdir(parents=True, exist_ok=True)
 
@@ -101,7 +108,9 @@ def generate_api_structure() -> dict[str, list[dict[str, str]]]:
 
         for file_name in module_files:
             safe_file_name = file_name.replace(".", "_")
-            with open(DOCS_DIR / f"api/{safe_module_name}/{safe_file_name}.md", "w") as f:
+            with open(
+                DOCS_DIR / f"api/{safe_module_name}/{safe_file_name}.md", "w"
+            ) as f:
                 f.write(f"# {module_name}.{file_name}\n\n")
                 f.write(f"::: {PACKAGE_NAME}.{module_name}.{file_name}\n")
 
@@ -146,9 +155,6 @@ def copy_assets() -> None:
             log.info("%s copied successfully.", file_or_dir)
         else:
             log.warning("Source: %s not found, skipping.", file_or_dir)
-
-
-
 
 
 def main() -> None:

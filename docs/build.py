@@ -24,7 +24,10 @@ PACKAGE_DOCS = [
     ROOT_DIR / "instruments" / "seqflow" / "docs",
 ]
 
-def discover_python_modules(package_root: Path, include_private: bool = False) -> list[str]:
+
+def discover_python_modules(
+    package_root: Path, include_private: bool = False
+) -> list[str]:
     modules = []
 
     def _find_modules(current_path: Path, prefix: str = "") -> None:
@@ -50,7 +53,9 @@ def discover_python_modules(package_root: Path, include_private: bool = False) -
     return sorted(modules)
 
 
-def discover_module_files(module_path: Path, include_private: bool = False) -> list[str]:
+def discover_module_files(
+    module_path: Path, include_private: bool = False
+) -> list[str]:
     files = []
     if not module_path.exists() or not module_path.is_dir():
         return files
@@ -91,12 +96,16 @@ def generate_api_structure() -> dict[str, list[dict[str, str]]]:
 
         # Add the module's __init__.py as the main module entry
         safe_module_name = module_name.replace(".", "_")
-        module_structure.append({module_name: f"api/{safe_module_name}/{safe_module_name}.md"})
+        module_structure.append(
+            {module_name: f"api/{safe_module_name}/{safe_module_name}.md"}
+        )
 
         module_files = discover_module_files(module_path, INCLUDE_PRIVATE_MODULES)
         for file_name in module_files:
             safe_file_name = file_name.replace(".", "_")
-            module_structure.append({file_name: f"api/{safe_module_name}/{safe_file_name}.md"})
+            module_structure.append(
+                {file_name: f"api/{safe_module_name}/{safe_file_name}.md"}
+            )
 
         (API_DIR / safe_module_name).mkdir(parents=True, exist_ok=True)
 
@@ -106,7 +115,9 @@ def generate_api_structure() -> dict[str, list[dict[str, str]]]:
 
         for file_name in module_files:
             safe_file_name = file_name.replace(".", "_")
-            with open(DOCS_DIR / f"api/{safe_module_name}/{safe_file_name}.md", "w") as f:
+            with open(
+                DOCS_DIR / f"api/{safe_module_name}/{safe_file_name}.md", "w"
+            ) as f:
                 f.write(f"# {module_name}.{file_name}\n\n")
                 f.write(f"::: {PACKAGE_NAME}.{module_name}.{file_name}\n")
 
@@ -152,15 +163,19 @@ def copy_assets() -> None:
         else:
             log.warning("Source: %s not found, skipping.", file_or_dir)
 
+
 def rewrite_api_paths(item: Any, package_name: str) -> Any:
-    
+
     if isinstance(item, list):
         return [rewrite_api_paths(subitem, package_name) for subitem in item]
     if isinstance(item, dict):
-        return {key: rewrite_api_paths(value, package_name) for key, value in item.items()}
+        return {
+            key: rewrite_api_paths(value, package_name) for key, value in item.items()
+        }
     if isinstance(item, str) and item.startswith("api/"):
         return f"{package_name}_docs/api/{item[4:]}"
     return item
+
 
 def generate_package_pages() -> None:
 
@@ -197,7 +212,9 @@ def generate_package_pages() -> None:
                 encoding="utf-8",
             )
 
-        package_config: dict[str, Any] = yaml.safe_load(package_mkdocs_yml.read_text(encoding="utf-8"))
+        package_config: dict[str, Any] = yaml.safe_load(
+            package_mkdocs_yml.read_text(encoding="utf-8")
+        )
         package_api_nav = next(
             (
                 entry[API_LABEL]
@@ -208,11 +225,17 @@ def generate_package_pages() -> None:
         )
         packages.append((package_name, package_title, api_title, package_api_nav))
 
-    package_titles = {title for _, package_title, api_title, _ in packages for title in (package_title, api_title)}
+    package_titles = {
+        title
+        for _, package_title, api_title, _ in packages
+        for title in (package_title, api_title)
+    }
     nav[:] = [
         entry
         for entry in nav
-        if not (isinstance(entry, dict) and next(iter(entry.keys()), None) in package_titles)
+        if not (
+            isinstance(entry, dict) and next(iter(entry.keys()), None) in package_titles
+        )
     ]
 
     for package_name, package_title, api_title, package_api_nav in packages:
@@ -224,6 +247,7 @@ def generate_package_pages() -> None:
         yaml.dump(config, sort_keys=False, default_flow_style=False),
         encoding="utf-8",
     )
+
 
 def main() -> None:
     log.info("Starting API documentation regeneration...")
