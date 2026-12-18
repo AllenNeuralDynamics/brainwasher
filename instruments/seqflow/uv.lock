@@ -763,7 +763,7 @@ wheels = [
 [[package]]
 name = "mixology"
 version = "1.0.0"
-source = { git = "https://github.com/AllenNeuralDynamics/brainwasher.git?rev=v1.0.0#1925496c83dfb691b5b26ca1cf8dcf918c29b507" }
+source = { git = "https://github.com/AllenNeuralDynamics/brainwasher.git?rev=mixology-v1.0.0#1925496c83dfb691b5b26ca1cf8dcf918c29b507" }
 dependencies = [
     { name = "coloredlogs" },
     { name = "pandas" },
@@ -1650,7 +1650,7 @@ dev = [
 requires-dist = [
     { name = "device-spinner", git = "https://github.com/AllenNeuralDynamics/device-spinner.git" },
     { name = "ficus", git = "https://github.com/AllenNeuralDynamics/ficus.git" },
-    { name = "mixology", git = "https://github.com/AllenNeuralDynamics/brainwasher.git?rev=v1.0.0" },
+    { name = "mixology", git = "https://github.com/AllenNeuralDynamics/brainwasher.git?rev=mixology-v1.0.0" },
     { name = "one-liner", git = "https://github.com/AllenNeuralDynamics/one-liner.git?rev=main" },
     { name = "pydantic", specifier = ">=2.0.0" },
     { name = "pyyaml", specifier = ">=6.0.2" },

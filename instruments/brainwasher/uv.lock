@@ -46,7 +46,7 @@ requires-dist = [
     { name = "igraph", specifier = ">=0.11.5" },
     { name = "inpromptu" },
     { name = "inpromptu", git = "https://github.com/Poofjunior/inpromptu.git?rev=main" },
-    { name = "mixology", extras = ["brainwasher"], git = "https://github.com/AllenNeuralDynamics/brainwasher.git?rev=v1.0.0" },
+    { name = "mixology", extras = ["brainwasher"], git = "https://github.com/AllenNeuralDynamics/brainwasher.git?rev=mixology-v1.0.0" },
     { name = "runze-control" },
     { name = "runze-control", git = "https://github.com/AllenNeuralDynamics/runze-control.git?rev=main" },
 ]
@@ -194,7 +194,7 @@ dependencies = [
 [[package]]
 name = "mixology"
 version = "1.0.0"
-source = { git = "https://github.com/AllenNeuralDynamics/brainwasher.git?rev=v1.0.0#1925496c83dfb691b5b26ca1cf8dcf918c29b507" }
+source = { git = "https://github.com/AllenNeuralDynamics/brainwasher.git?rev=mixology-v1.0.0#1925496c83dfb691b5b26ca1cf8dcf918c29b507" }
 dependencies = [
     { name = "coloredlogs" },
     { name = "pandas" },
