@@ -79,8 +79,6 @@ nav:
     - instrument: api/instrument.md
   - Job:
     - job: api/job.md
-  - Protocol:
-    - protocol: api/protocol.md
   - Devices:
     - devices: api/devices/devices.md
     - liquid_presence_detection: api/devices/liquid_presence_detection.md

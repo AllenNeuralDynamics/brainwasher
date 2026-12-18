@@ -48,24 +48,24 @@ jobs:
       - name: Build brainwasher docs
         working-directory: instruments/brainwasher
         run: |
-          uv run .\docs\build.py
+          uv run ./docs/build.py
           uv run mkdocs build
 
       - name: Build brainslosher docs
         working-directory: instruments/brainslosher
         run: |
-          uv run .\docs\build.py
+          uv run ./docs/build.py
           uv run mkdocs build
 
       - name: Build seqflow docs
         working-directory: instruments/seqflow
         run: |
-          uv run .\docs\build.py
+          uv run ./docs/build.py
           uv run mkdocs build
 
       - name: Build root docs
         run: |
-          uv run .\docs\build.py
+          uv run ./docs/build.py
           uv run mkdocs build
 
       - name: Configure GitHub Pages

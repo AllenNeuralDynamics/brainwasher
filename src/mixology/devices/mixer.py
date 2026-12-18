@@ -4,7 +4,7 @@ import logging
 
 
 class Mixer:
-    def __init__(self, max_rpm: float, min_rpm: float = 0, name: str = None):
+    def __init__(self, max_rpm: float, min_rpm: float = 0, name: str | None = None):
         logger_name = self.__class__.__name__ + (f".{name}" if name else "")
         self.log = logging.getLogger(logger_name)
         self.percent_range = (0, 100)
@@ -26,7 +26,7 @@ class Mixer:
         if percent < self.percent_range[0]:
             percent = self.percent_range[0]
             self.log.error("Clamping requested speed to {percent}%.")
-        if rpm > self.rpm_range[1]:
+        if percent > self.percent_range[1]:
             percent = self.percent_range[1]
             self.log.error("Clamping requested speed to {percent}%.")
         rpm = self.percent_to_rpm(percent)
@@ -43,11 +43,9 @@ class Mixer:
         if rpm < self.rpm_range[0]:
             self.rpm = self.rpm_range[0]
             self.log.error(f"Clamping requested speed to {self.rpm} [rpm].")
-            percent = self.percent_range[0]
         if rpm > self.rpm_range[1]:
             self.rpm = self.rpm_range[1]
             self.log.error("Clamping requested speed to {self.rpm} [rpm].")
-            percent = self.percent_range[1]
         self.log.debug(f"Setting mixing speed to {rpm:.3f}[rpm]")
         self._set_mixing_speed(rpm)
 
@@ -92,7 +90,7 @@ class PWMMixer(Mixer):
         frequency_hz: float = 20000,
         min_duty_cycle_percent: float = 0,
         max_duty_cycle_percent: float = 100,
-        name: str = None,
+        name: str | None = None,
     ):
         """Init. Note that some configurations have a minimum (nonzero) signal
         value that corresponds to a minimum rpm and a maximum signal value
