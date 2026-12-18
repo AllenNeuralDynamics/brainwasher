@@ -4,7 +4,7 @@ import logging
 
 
 class SimSyringePump:
-    def __init__(self, syringe_volume_ul: int, name: str = None):
+    def __init__(self, syringe_volume_ul: int, name: str | None = None):
         logger_name = self.__class__.__name__ + (f".{name}" if name else "")
         self.log = logging.getLogger(logger_name)
         self.syringe_volume_ul = syringe_volume_ul  # more of a "capacity."

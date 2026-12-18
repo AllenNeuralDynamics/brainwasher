@@ -1,15 +1,16 @@
-from typing import Optional
-from brainslosher.brainslosher import BrainSlosher
-from brainslosher.utils.email_issues import send_email
+import argparse
 import logging
 import logging.config
-from one_liner.server import RouterServer
+import os
 import time
-import argparse
+
+import mixology
 from device_spinner.config import Config
 from device_spinner.device_spinner import DeviceSpinner
-import os
-import mixology
+from one_liner.server import RouterServer
+
+from brainslosher.brainslosher import BrainSlosher
+from brainslosher.utils.email_issues import send_email
 
 logging.basicConfig(level=logging.DEBUG)
 
@@ -20,7 +21,7 @@ class ZMQServer(RouterServer):
         instances: dict,
         rpc_port: str = "5555",
         broadcast_port: str = "5556",
-        config: Optional[dict[str, str]] = None,
+        config: dict[str, str] | None = None,
     ):
         super().__init__(
             rpc_port=rpc_port, broadcast_port=broadcast_port, instances=instances
@@ -29,8 +30,9 @@ class ZMQServer(RouterServer):
         self.log = logging.getLogger(self.__class__.__name__)
         self.config = config or {}
 
-    
-        assert isinstance(instances.get("brainslosher"), BrainSlosher), "Brainslosher instance is required in instances dictionary."
+        assert isinstance(instances.get("brainslosher"), BrainSlosher), (
+            "Brainslosher instance is required in instances dictionary."
+        )
         self.brainslosher: BrainSlosher = instances["brainslosher"]
 
         self.add_named_call("fill_chamber", "brainslosher", "fill_chamber")
@@ -124,7 +126,9 @@ def main():
     )
     config = Config(config_name)  # TODO: Should have some sort of validation here
 
-    assert config.cfg and isinstance(config.cfg.get("logging"), dict), "Configuration and logging settings are required." 
+    assert config.cfg and isinstance(config.cfg.get("logging"), dict), (
+        "Configuration and logging settings are required."
+    )
 
     # setup logging
     logging.config.dictConfig(

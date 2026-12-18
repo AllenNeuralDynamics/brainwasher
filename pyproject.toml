@@ -4,7 +4,7 @@ build-backend = "uv_build"
 
 [project]
 name = "mixology"
-version = "1.0.0"
+version = "1.0.1"
 license = {text = "MIT"}
 readme = "README.md"
 requires-python = ">=3.11"
@@ -25,9 +25,9 @@ dev = [
 
 [project.optional-dependencies]
 brainwasher = [
-    "pyharp",
-    "vicivalve",
-    "rpi-hardware-pwm",
+    "pyharp @ git+https://github.com/AllenNeuralDynamics/pyharp.git",
+    "vicivalve @ git+https://gitlab.com/Poofjunior/vicivalve.git",
+    "rpi-hardware-pwm @ git+https://github.com/Pioreactor/rpi_hardware_pwm.git",
     "SM16inpind",
     "SM8mosind",
     "SM16univin",
@@ -36,9 +36,3 @@ brainwasher = [
 
 [tool.pytest.ini_options]
 pythonpath = ["src", "tests"]
-
-[tool.uv.sources]
-pyharp = { git = "https://github.com/AllenNeuralDynamics/pyharp.git"  }
-vicivalve = { git = "https://gitlab.com/Poofjunior/vicivalve.git"}
-rpi-hardware-pwm = { git = "https://github.com/Pioreactor/rpi_hardware_pwm.git" }
-harp-device-valve-controller = { git = "https://github.com/AllenNeuralDynamics/harp.device.valve-controller.git" }

@@ -2,11 +2,9 @@
 
 import logging
 
-from typing import Union
-
 
 class Valve:
-    def __init__(self, name: str = None):
+    def __init__(self, name: str | None = None):
         logger_name = self.__class__.__name__ + (f".{name}" if name else "")
         self.log = logging.getLogger(logger_name)
 
@@ -58,7 +56,7 @@ class NOSolenoidValve(NOValve, SolenoidValve):
 class ThreeTwoValve(Valve):
     """3/2 valve base class."""
 
-    def select_way(self, way: Union[int, str]):
+    def select_way(self, way: int | str):
         """Select way 'A' (0) or 'B' (1)."""
         raise NotImplementedError
 

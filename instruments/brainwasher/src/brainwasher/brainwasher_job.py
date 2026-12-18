@@ -1,21 +1,20 @@
 """pydantic model of brainwasher job."""
 
-from pydantic import BaseModel, AfterValidator
-from typing import Optional, Annotated, Any
-from mixology.job import Job
-from pydantic import ValidationError
-from pydantic import computed_field
 from functools import cached_property
+from typing import Annotated, Any
+
+from mixology.job import Job
+from pydantic import AfterValidator, BaseModel, Field, ValidationError, computed_field
 
 
 class WashStep(BaseModel):
     # FIXME: this should be retrieved from the function signature.
     # https://github.com/pydantic/pydantic/issues/1391
     # Warning: names & default values must match those in brainwasher.run_wash_step
-    intermittent_mixing_on_time_s: Optional[float] = None
-    intermittent_mixing_off_time_s: Optional[float] = None
-    mix_speed_rpm: Optional[float] = 0
-    duration_s: Optional[float] = 0
+    intermittent_mixing_on_time_s: float | None = None
+    intermittent_mixing_off_time_s: float | None = None
+    mix_speed_rpm: float | None = 0
+    duration_s: float | None = 0
     solution: dict[str, float]
 
     @property
@@ -52,7 +51,7 @@ class BrainwasherResumeState(BaseModel):
             )
         # Validate override values against WashStep value constraints.
         try:  # Lazy way: try making a valid Step.
-            wash_step = WashStep(**overrides, solution={})
+            WashStep(**overrides, solution={})
         except ValidationError as e:
             extra_msg = (
                 "Error validating ResumeState overrides against WashStep values."
@@ -66,14 +65,14 @@ class BrainwasherResumeState(BaseModel):
     # How to handle waste.
     # overrides are a subset of WashStep fields whose values will override
     # those in a WashStep.
-    overrides: Annotated[
-        Optional[dict[str, Any]], AfterValidator(values_in_wash_step)
-    ] = None
+    overrides: Annotated[dict[str, Any] | None, AfterValidator(values_in_wash_step)] = (
+        None
+    )
 
 
 class BrainwasherJob(Job):
-    protocol: Optional[list[WashStep]] = list()
-    resume_state: Optional[BrainwasherResumeState] = None
+    protocol: list[WashStep] | None = Field(default_factory=list)
+    resume_state: BrainwasherResumeState | None = None
 
     def get_duration_s(self, start_step: int = 0):
         """Total job duration in seconds starting from the specified step."""
