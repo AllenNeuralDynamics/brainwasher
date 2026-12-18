@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "brainslosher"
-version = "0.3.1.dev0"
+version = "0.3.1"
 license = {text = "MIT"}
 readme = "README.md"
 requires-python = ">=3.11"
@@ -27,6 +27,13 @@ brainslosher = "brainslosher.scripts.brainslosher_main:main"
 dev = [
     "pytest>=8.3.5","ruff>=0.9.9"
     ]
+
+docs = [
+    "mkdocs>=1.6.1",
+    "mkdocs-material>=9.7.7",
+    "mkdocstrings[python]>=1.0.6",
+    "pymdown-extensions>=10.0.0",
+]
 
 [tool.pytest.ini_options]
 pythonpath = ["src", "tests"]

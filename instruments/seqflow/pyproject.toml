@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "seqflow"
-version = "0.3.1"
+version = "0.3.2"
 description = "Automated fluidic control for the BARseq platform"
 license = {text = "MIT"}
 readme = "README.md"
@@ -29,6 +29,13 @@ dev = [
     "ruff>=0.9.9",
     "mypy>=1.10.0",
     "types-PyYAML>=6.0",
+]
+
+docs = [
+    "mkdocs>=1.6.1",
+    "mkdocs-material>=9.7.7",
+    "mkdocstrings[python]>=1.0.6",
+    "pymdown-extensions>=10.0.0",
 ]
 
 [tool.pytest.ini_options]

@@ -1,5 +1,11 @@
 # Changelog
 
+# mixology-v1.0.2
+* Adds mkdocs documentation site with auto-generated API docs, deployed to GitHub Pages on merge to `main`
+
+# brainwasher-v0.3.1, brainslosher-v0.3.1, seqflow-v0.3.2
+* Adds per-instrument mkdocs documentation, built and deployed to GitHub Pages with the root docs
+
 # mixology-v1.0.1
 * Fixes ruff format and lint errors across `src/mixology`
 * Removes the unused legacy `protocol` module
