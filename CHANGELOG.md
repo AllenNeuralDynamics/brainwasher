@@ -1,5 +1,15 @@
 # Changelog
 
+# mixology-v1.0.1
+* Fixes ruff format and lint errors across `src/mixology`
+* Removes the unused legacy `protocol` module
+* Adds GitHub Actions workflows for lint/test on pull requests and per-package releases (tags are named `<package>-v<version>`)
+* Instruments now pin mixology to the `mixology-v1.0.0` tag
+
+# brainwasher, brainslosher, seqflow
+* Fixes ruff format and lint errors
+* Seqflow: renames `seqflow_client_test.py` to `seqflow_client.py` so pytest does not collect it, and adds a placeholder test
+
 # brainslosher-v0.3.1
 * Improves the brainslosher README with clearer setup, startup, client/server usage, development workflow, and safety notes.
 * Adds pre-run validation check for waste container overflow and prohibits run if check fails
