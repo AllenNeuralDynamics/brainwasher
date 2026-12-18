@@ -21,6 +21,7 @@ jobs:
       - id: paths
         uses: dorny/paths-filter@v3
         with:
+          base: ${{ github.ref_name }}
           filters: |
             mixology:
               - 'pyproject.toml'
@@ -66,6 +67,11 @@ jobs:
     needs: detect-changes
     if: needs.detect-changes.outputs.has_changes == 'true'
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: release-${{ matrix.name }}
+      cancel-in-progress: false
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.detect-changes.outputs.matrix) }}
@@ -101,16 +107,18 @@ jobs:
         uses: actions/github-script@v7
         env:
           RELEASE_NAME: ${{ steps.meta.outputs.release_name }}
+          TAG_NAME: ${{ steps.meta.outputs.tag_name }}
         with:
           script: |
             const releaseName = process.env.RELEASE_NAME;
+            const tagName = process.env.TAG_NAME;
             const releases = await github.paginate(github.rest.repos.listReleases, {
               owner: context.repo.owner,
               repo: context.repo.repo,
               per_page: 100,
             });
 
-            if (releases.some((release) => release.name === releaseName)) {
+            if (releases.some((release) => release.name === releaseName || release.tag_name === tagName)) {
               core.setFailed(`Release ${releaseName} already exists.`);
             }
 
