@@ -2,10 +2,10 @@ from pathlib import Path
 
 import pytest
 import yaml
-
 from mixology.devices.simulated_devices.peristaltic_pump import SimPeristalticPump
 from mixology.devices.simulated_devices.selector import SimSerialSelector
 from mixology.devices.vessels import SlideContainer
+
 from seqflow.seqflow import SeqFlow
 from seqflow.seqflow_config_model import SeqFlowConfig
 from seqflow.seqflow_models import SeqFlowJob

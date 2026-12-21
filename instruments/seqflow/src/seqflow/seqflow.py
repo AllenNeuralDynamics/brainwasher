@@ -1,17 +1,19 @@
 # seqflow.py
 
-from mixology.devices.selector.serial_selector import SerialSelector
-from mixology.instrument import Instrument
-from mixology.devices.pump.peristaltic_pump import SerialPeristalticPump
-from seqflow.seqflow_models import SeqFlowJob, SeqFlowJobStatus
-from seqflow.seqflow_config_model import SeqFlowConfig
-from threading import Lock
-from mixology.devices.vessels import SlideContainer
-from datetime import datetime
-from typing import List, Optional, Any, Literal
-from pathlib import Path
 import time
+from datetime import datetime
+from pathlib import Path
+from threading import Lock
+from typing import Any, Literal
+
 import yaml
+from mixology.devices.pump.peristaltic_pump import SerialPeristalticPump
+from mixology.devices.selector.serial_selector import SerialSelector
+from mixology.devices.vessels import SlideContainer
+from mixology.instrument import Instrument
+
+from seqflow.seqflow_config_model import SeqFlowConfig
+from seqflow.seqflow_models import SeqFlowJob, SeqFlowJobStatus
 
 
 class SeqFlow(Instrument):
@@ -73,7 +75,6 @@ class SeqFlow(Instrument):
         self._job = None
         with self.job_status_lock:
             self.job_status = SeqFlowJobStatus(status="idle")
-
 
     def start_run(self, job: dict | SeqFlowJob):
         """
@@ -160,15 +161,15 @@ class SeqFlow(Instrument):
 
     def run_step(
         self,
-        solution: Optional[dict] = None,
-        duration_s: Optional[float] = None,
-        temp_c: Optional[float] = None,
+        solution: dict | None = None,
+        duration_s: float | None = None,
+        temp_c: float | None = None,
         flow_rate_mlpm: float = 0.0,
         **kwargs,
     ):
         """Executes a protocol step, functioning as either a dispense or wait step.
 
-        Handles vessel purging, port selection, and dispensing. Supports pausing 
+        Handles vessel purging, port selection, and dispensing. Supports pausing
         mid-step to save remaining time and volume for a clean resume.
 
         Duration logic:
@@ -176,7 +177,7 @@ class SeqFlow(Instrument):
         - Wait/Heat Steps: Uses the provided `duration_s` explicitly.
 
         Args:
-            solution (Optional[dict]): Solution name mapped to volume in mL (e.g., 
+            solution (Optional[dict]): Solution name mapped to volume in mL (e.g.,
                 {'pbst': 0.1}). Set volume to 0.0 for wait steps.
             duration_s (Optional[float]): Wait time in seconds. Ignored for dispenses.
             temp_c (Optional[float]): Target temperature in Celsius.
@@ -206,11 +207,16 @@ class SeqFlow(Instrument):
                     self.log.warning(f"Paused mid-{sol_info}.")
                     elapsed_s = time.perf_counter() - start_time
                     remaining_s = duration_s - elapsed_s
-                    remaining_vol = self.pump.get_dispense_volume_ml(remaining_s) if vol > 0 else 0.0
-                    override_solution = {sol_name: remaining_vol} if sol_name is not None else solution
+                    remaining_vol = (
+                        self.pump.get_dispense_volume_ml(remaining_s)
+                        if vol > 0
+                        else 0.0
+                    )
+                    override_solution = (
+                        {sol_name: remaining_vol} if sol_name is not None else solution
+                    )
                     self.resume_state_overrides.update(
-                        duration_s=remaining_s,
-                        solution=override_solution
+                        duration_s=remaining_s, solution=override_solution
                     )
                     return
 
@@ -278,10 +284,12 @@ class SeqFlow(Instrument):
         """Helper to resolve and validate the path for a specific protocol."""
         yaml_path = self._get_protocol_dir() / f"{protocol_name}.yml"
         if not yaml_path.exists():
-            raise FileNotFoundError(f"Protocol '{protocol_name}' not found at {yaml_path}")
+            raise FileNotFoundError(
+                f"Protocol '{protocol_name}' not found at {yaml_path}"
+            )
         return yaml_path
 
-    def get_protocol_names(self) -> List[str]:
+    def get_protocol_names(self) -> list[str]:
         """
         Scans the predefined protocols directory and returns a list of available sequence names.
         """

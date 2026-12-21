@@ -5,10 +5,10 @@ from typing import Annotated, Any, Literal
 
 from mixology.job import Job
 from pydantic import (
+    AfterValidator,
     BaseModel,
     Field,
     ValidationError,
-    AfterValidator,
     computed_field,
     model_validator,
 )
