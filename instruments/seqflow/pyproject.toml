@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "seqflow"
-version = "0.6.1"
+version = "0.3.2"
 description = "Automated fluidic control for the BARseq platform"
 license = {text = "MIT"}
 readme = "README.md"
@@ -12,17 +12,17 @@ readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
     "mixology",
-    "device-spinner",
-    "one-liner>=0.1.1.dev3",
+    "pyserial",
+    "device-spinner @ git+https://github.com/AllenNeuralDynamics/device-spinner.git",
+    "one-liner @ git+https://github.com/AllenNeuralDynamics/one-liner.git@main",
+    "ficus @ git+https://github.com/AllenNeuralDynamics/ficus.git",
     "pydantic>=2.0.0",
     "pyyaml>=6.0.2",
-    "ficus>=0.1.0",
-    "pyserial",
 ]
 
 [project.scripts]
 seqflow = "seqflow.scripts.seqflow_main:main"
-seqflow-client = "dummy_client.seqflow_client_test:main"
+seqflow-client = "dummy_client.seqflow_client:main"
 
 [dependency-groups]
 dev = [
@@ -32,14 +32,18 @@ dev = [
     "types-PyYAML>=6.0",
 ]
 
-[tool.pytest.ini_options]
-pythonpath = ["src", "tests"]
+docs = [
+    "mkdocs>=1.6.1",
+    "mkdocs-material>=9.7.7",
+    "mkdocstrings[python]>=1.0.6",
+    "pymdown-extensions>=10.0.0",
+]
 
 [tool.uv.sources]
 mixology = { path = "../../", editable = true }
-device-spinner = { git = "ssh://git@github.com/AllenNeuralDynamics/device-spinner.git"}
-one-liner = { git = "ssh://git@github.com/AllenNeuralDynamics/one-liner.git", branch = "main"}
-ficus = { git = "https://github.com/AllenNeuralDynamics/ficus.git"}
+
+[tool.pytest.ini_options]
+pythonpath = ["src", "tests"]
 
 [[tool.mypy.overrides]]
 module = "mixology.*"

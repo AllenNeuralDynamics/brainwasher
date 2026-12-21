@@ -1,0 +1,57 @@
+name: Version Check
+on:
+  pull_request:
+    branches:
+      - main
+      - dev
+    types: [opened, synchronize, reopened, ready_for_review]
+
+jobs:
+  check-versions:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check changed packages have an unreleased version
+        shell: bash
+        env:
+          BASE_REF: origin/${{ github.base_ref }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # name|path|path filters (git pathspecs, relative to repo root)
+          packages=(
+            "mixology|.|pyproject.toml setup.py src README.md"
+            "brainwasher|instruments/brainwasher|instruments/brainwasher"
+            "brainslosher|instruments/brainslosher|instruments/brainslosher"
+            "seqflow|instruments/seqflow|instruments/seqflow"
+          )
+
+          read_version() {
+            grep -m1 '^version' | sed -E 's/^version *= *"([^"]+)".*/\1/'
+          }
+
+          failed=0
+          for entry in "${packages[@]}"; do
+            IFS='|' read -r name path filters <<< "$entry"
+
+            # shellcheck disable=SC2086
+            changed=$(git diff --name-only "${BASE_REF}...HEAD" -- $filters)
+            if [[ -z "$changed" ]]; then
+              echo "::notice::${name}: no changes, no bump needed"
+              continue
+            fi
+
+            version=$(read_version < "${path}/pyproject.toml")
+            tag="${name}-v${version}"
+
+            if gh release view "$tag" > /dev/null 2>&1; then
+              echo "::error file=${path}/pyproject.toml::${name} changed but release ${tag} already exists. Bump the version in ${path}/pyproject.toml."
+              failed=1
+            else
+              echo "::notice::${name}: ${version} is unreleased (will publish ${tag})"
+            fi
+          done
+
+          exit $failed

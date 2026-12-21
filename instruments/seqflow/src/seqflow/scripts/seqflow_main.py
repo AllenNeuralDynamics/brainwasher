@@ -1,17 +1,17 @@
-import os
-import time
+import argparse
 import logging
 import logging.config
-import argparse
-from typing import Optional
+import os
+import time
 from pathlib import Path
 
-from one_liner.server import RouterServer  # type: ignore
 from device_spinner.device_spinner import DeviceSpinner  # type: ignore
+from ficus.database.filesys import FileSysStore  # type: ignore
+from ficus.services.configs import get_config  # type: ignore
+from one_liner.server import RouterServer  # type: ignore
+
 from seqflow.seqflow import SeqFlow
 from seqflow.seqflow_config_model import SeqFlowSystemConfig
-from ficus.services.configs import get_config  # type: ignore
-from ficus.database.filesys import FileSysStore  # type: ignore
 
 
 class ZMQServer(RouterServer):
@@ -20,7 +20,7 @@ class ZMQServer(RouterServer):
         rpc_port: int,
         broadcast_port: int,
         instances: dict,
-        config: Optional[dict] = None,
+        config: dict | None = None,
     ):
 
         super().__init__(

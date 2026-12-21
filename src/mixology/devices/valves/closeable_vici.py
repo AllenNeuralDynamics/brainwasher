@@ -1,18 +1,16 @@
 """Multiposition Valves"""
 
 import logging
-
-from vicivalve import VICI
-from serial import Serial
-from typing import Union
-
 from dataclasses import dataclass
 from math import ceil
+
+from serial import Serial
+from vicivalve import VICI
 
 
 @dataclass
 class Port:
-    port: Union[int, str] = None
+    port: int | str = None
     open: bool = False
 
 
@@ -21,7 +19,7 @@ class CloseableVICI(VICI):
     position *between* two positions, effectively acting like a normal
     `RotaryShearValve` but with twice as many positions."""
 
-    def __init__(self, serial: Serial, port_count: int, port_map: dict = None):
+    def __init__(self, serial: Serial, port_count: int, port_map: dict | None = None):
         """
         :param port_count: Number of physical selectable ports (not including
             the outlet) that the valve can select between). This is distinct
@@ -34,7 +32,8 @@ class CloseableVICI(VICI):
         # double every current position value.
         # map every other port to a "closed" position.
         self.port_count = port_count
-        self.port_map = port_map  # Unused but saved for interface access.
+        # Unused but saved for interface access.
+        self.port_map = port_map if port_map is not None else {}
         # create a dictionary {'1': 1, '2': 2, ..., 'n': n}
         self._port_map = dict(
             zip(
@@ -43,7 +42,7 @@ class CloseableVICI(VICI):
             )
         )
         # Add user-specified overrides.
-        self._port_map.update(port_map if port_map is not None else {})
+        self._port_map.update(self.port_map)
         # Convert to VICI range (2x as many positions) to pass to parent class.
         position_map = {
             c: self._to_nearest_hw_position(i, open=True)
@@ -67,11 +66,11 @@ class CloseableVICI(VICI):
             return (port * 2 - 1) % (self.port_count * 2)
         return port * 2
 
-    def _check_port_range(self, port: Union[int, str]):
+    def _check_port_range(self, port: int | str):
         if str(port) not in self._port_map:
             raise ValueError(f"Requested port {port} does not exist.")
 
-    def move_to_port(self, port: Union[int, str]):
+    def move_to_port(self, port: int | str):
         """Move to the specified position."""
         self._check_port_range(port)
         port_index = self._port_map[str(port)]  # Convert name to int.
@@ -93,7 +92,7 @@ class CloseableVICI(VICI):
         super().move_to_position(closed_hw_position)
         self.current_port.open = False
 
-    def move_clockwise_to_port(self, port: Union[int, str]):
+    def move_clockwise_to_port(self, port: int | str):
         self._check_port_range(port)
         port_index = self._port_map[str(port)]  # Convert name to int.
         open_hw_position = self._to_nearest_hw_position(port_index, open=True)
@@ -102,7 +101,7 @@ class CloseableVICI(VICI):
         self.current_port.port = port
         self.current_port.open = True
 
-    def move_counterclockwise_to_port(self, port: Union[int, str]):
+    def move_counterclockwise_to_port(self, port: int | str):
         self._check_port_range(port)
         port_index = self._port_map[str(port)]  # Convert name to int.
         open_hw_position = self._to_nearest_hw_position(port_index, open=True)
@@ -113,8 +112,9 @@ class CloseableVICI(VICI):
 
 
 if __name__ == "__main__":
-    from serial import Serial
     from time import sleep
+
+    from serial import Serial
 
     logging.basicConfig(level=logging.DEBUG)
 

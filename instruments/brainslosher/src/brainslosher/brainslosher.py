@@ -1,21 +1,23 @@
-from mixology.instrument import Instrument
-from runze_control.multichannel_syringe_pump import SY01B
+from datetime import datetime, timedelta
+from functools import wraps
+from pathlib import Path
+from threading import Lock, RLock, Thread, current_thread
+from time import perf_counter
+from typing import Literal
+
+import yaml
 from mixology.devices.pololu.pololu_tic_mixer import (
     PololuTicMixer,
 )
+from mixology.devices.vessels import ReactionVessel, WasteVessel
+from mixology.instrument import Instrument
+from runze_control.multichannel_syringe_pump import SY01B
+
 from brainslosher.brainslosher_models import (
     BrainSlosherConfig,
     BrainSlosherJob,
     BrainSlosherJobStatus,
 )
-from mixology.devices.vessels import ReactionVessel, WasteVessel
-from threading import RLock, current_thread, Lock, Thread
-from functools import wraps
-from datetime import datetime, timedelta
-from typing import Literal, Union, Optional
-from pathlib import Path
-from time import perf_counter
-import yaml
 
 
 def lock_flowpath(func):
@@ -46,7 +48,7 @@ class BrainSlosher(Instrument):
         pump: SY01B,
         mixer: PololuTicMixer,
         waste_vessel: WasteVessel,
-        job: Optional[BrainSlosherJob] = None,
+        job: BrainSlosherJob | None = None,
     ):
         super().__init__()
 
@@ -73,7 +75,7 @@ class BrainSlosher(Instrument):
         self.job_status: BrainSlosherJobStatus = BrainSlosherJobStatus(status="idle")
 
         # current job to run
-        self._job: BrainSlosherJob = job
+        self._job: BrainSlosherJob | None = job
 
         # track current step for progress
         self._step = 0
@@ -98,7 +100,7 @@ class BrainSlosher(Instrument):
         if self._job:
             return self._job.model_dump()
 
-    def set_job(self, job: Union[dict, BrainSlosherJob]) -> None:
+    def set_job(self, job: dict | BrainSlosherJob) -> None:
         """
         Convienence method to set current job
 
@@ -109,7 +111,7 @@ class BrainSlosher(Instrument):
             self.log.warning("Cannot set job when instrument is running. Please pause.")
             return
 
-        self._job = BrainSlosherJob(**job) if type(job) == dict else job
+        self._job = BrainSlosherJob(**job) if isinstance(job, dict) else job
         status = "paused" if self._job.resume_state else "idle"
         with self.job_status_lock:
             self.log.info(f"Job set and setting to {status}")
@@ -129,7 +131,7 @@ class BrainSlosher(Instrument):
             )
             self.job_status = BrainSlosherJobStatus(status=status)
 
-    def get_progress(self) -> int:
+    def get_progress(self) -> int | None:
         """
         Progress of current run between 0 - 100
         """
@@ -186,14 +188,14 @@ class BrainSlosher(Instrument):
         self.withdraw_and_dispense_solution(solution, volume_ml, "chamber")
 
     @lock_flowpath
-    def drain_chamber(self, volume_ml: float = None) -> None:
+    def drain_chamber(self, volume_ml: float | None = None) -> None:
         """
         Drain chamber
         """
 
         volume_ml = volume_ml or self.rxn_vessel.curr_volume_ul / 1000
 
-        if volume_ml + self.waste.curr_volume_ul > self.waste.max_volume_ul:
+        if (volume_ml * 1000) + self.waste.curr_volume_ul > self.waste.max_volume_ul:
             raise ValueError(
                 "Waste vessel will exceed max volume if chamber is drained. Please empty."
             )
@@ -219,7 +221,7 @@ class BrainSlosher(Instrument):
 
         max_pump = self.config.max_syringe_volume_ml
         while volume_ml > 0:
-            pump_vol = max_pump if volume_ml >= max_pump else volume_ml
+            pump_vol = min(max_pump, volume_ml)
             self.log.debug(
                 f"Moving pump to {solution} valve {self.config.selector_port_map[solution]}."
             )
@@ -263,7 +265,6 @@ class BrainSlosher(Instrument):
 
         """
         # TODO: implement checks if neccessary
-        pass
 
     def run_step(self, solution: str, duration_min: float, washes: int):
         """
@@ -281,14 +282,14 @@ class BrainSlosher(Instrument):
                 self.log.info(f"Starting wash step {i}")
                 self.run_wash_step(duration_min=duration_min, solution=solution)
             except Exception as e:
-                self.log.error(f"Error while performing wash {i + 1}: {str(e)}")
-                raise e
+                self.log.error(f"Error while performing wash {i + 1}: {e!s}")
+                raise
             if self.pause_requested.is_set():
                 return
             # update state to reflect was wash finished
             self.resume_state_overrides.update(washes=washes - (i + 1))
 
-    def _load_job(self, job_path: str) -> BrainSlosherJob:
+    def _load_job(self, job_path: str | Path) -> BrainSlosherJob:
         """
         Rewrite to validate against BrainSlosherJob type
         """
@@ -334,9 +335,9 @@ class BrainSlosher(Instrument):
                 message = BrainSlosherJobStatus(status="paused")
 
         except Exception as e:
-            self.log.error(f"Error running job: {str(e)}.")
+            self.log.error(f"Error running job: {e!s}.")
             message = BrainSlosherJobStatus(status="failed", message=str(e))
-            raise e
+            raise
 
         finally:
             with self.job_status_lock:
@@ -363,6 +364,26 @@ class BrainSlosher(Instrument):
             **kwargs,
         )
 
+    def _check_job_will_overflow_waste(
+        self, job: BrainSlosherJob, start_step: int = 0
+    ) -> None:
+        """Reject jobs whose remaining wash volume would exceed the waste vessel."""
+        remaining_steps = job.protocol[start_step:]
+        if not remaining_steps:
+            return
+
+        required_waste_ul = sum(
+            step.washes
+            * (self.config.fill_volume_ml + self.config.drain_volume_buffer_ml)
+            * 1000
+            for step in remaining_steps
+        )
+        projected_waste_ul = self.waste.curr_volume_ul + required_waste_ul
+        if projected_waste_ul > self.waste.max_volume_ul:
+            raise ValueError(
+                "Job will overflow the waste vessel. Please empty waste and reset waste vessel state."
+            )
+
     @lock_flowpath
     def run_wash_step(self, duration_min: float, solution: str):
         """Fill, mix, and empty the reaction vessel to
@@ -374,7 +395,7 @@ class BrainSlosher(Instrument):
 
         """
         # Validate solution
-        if solution not in self.config.selector_port_map.keys():
+        if solution not in self.config.selector_port_map:
             raise ValueError(
                 f"Solution {solution} is not currently plumbed based on config."
             )
@@ -434,11 +455,12 @@ class BrainSlosher(Instrument):
             self.log.error("No job to resume")
             return
 
-        if not job.source_protocol.path:
+        if not job.source_protocol or not job.source_protocol.path:
             self.log.error("No source protocol path to save to.")
             return
 
-        self.run(job.source_protocol.path)
+        self._check_job_will_overflow_waste(job, start_step=job.resume_state.step)
+        self.run(str(job.source_protocol.path))
 
     def restart_run(self, job: BrainSlosherJob):
         """
@@ -448,10 +470,11 @@ class BrainSlosher(Instrument):
 
         """
         # reset brainslosher
+        self._check_job_will_overflow_waste(job)
         self.clear_job()
         self.start_run(job)
 
-    def start_run(self, job: BrainSlosherJob):
+    def start_run(self, job: BrainSlosherJob | dict):
         """
         Set up a run by creating and saving job to specified path
 
@@ -459,24 +482,21 @@ class BrainSlosher(Instrument):
 
         """
         # validate and save job so instrument can run
-        valid_job = BrainSlosherJob(**job)
+        valid_job = (
+            BrainSlosherJob.model_validate(job) if isinstance(job, dict) else job
+        )
+        self._check_job_will_overflow_waste(valid_job)
 
         # create path for job
         timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
         job_path = Path(self.config.save_folder) / f"{valid_job.name}_{timestamp}.yaml"
+        job_path.parent.mkdir(parents=True, exist_ok=True)
 
+        assert valid_job.source_protocol
         valid_job.source_protocol.path = job_path
         with open(Path(job_path), "w") as f:
             yaml.dump(valid_job.model_dump(), f)
-        self.run(job_path)
-
-    def get_job(self) -> dict | None:
-        """
-        Convienence method to get current job
-        """
-
-        if self._job:
-            return self._job.model_dump()
+        self.run(str(job_path))
 
     def get_config(self) -> dict:
         """

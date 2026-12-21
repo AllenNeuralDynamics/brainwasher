@@ -1,7 +1,24 @@
 # Changelog
 
-# main
-* Rework Brainslosher `run_wash_step` function to drain -> fill -> mix, similar to the Brainwasher's `run_wash_step` function.
+# mixology-v1.0.2
+* Adds mkdocs documentation site with auto-generated API docs, deployed to GitHub Pages on merge to `main`
+
+# brainwasher-v0.3.1, brainslosher-v0.3.1, seqflow-v0.3.2
+* Adds per-instrument mkdocs documentation, built and deployed to GitHub Pages with the root docs
+
+# mixology-v1.0.1
+* Fixes ruff format and lint errors across `src/mixology`
+* Removes the unused legacy `protocol` module
+* Adds GitHub Actions workflows for lint/test on pull requests and per-package releases (tags are named `<package>-v<version>`)
+* Instruments now pin mixology to the `mixology-v1.0.0` tag
+
+# brainwasher, brainslosher, seqflow
+* Fixes ruff format and lint errors
+* Seqflow: renames `seqflow_client_test.py` to `seqflow_client.py` so pytest does not collect it, and adds a placeholder test
+
+# brainslosher-v0.3.1
+* Improves the brainslosher README with clearer setup, startup, client/server usage, development workflow, and safety notes.
+* Adds pre-run validation check for waste container overflow and prohibits run if check fails
 
 # v1.0.0
 * Refactors structure to have instruments as uv workspaces

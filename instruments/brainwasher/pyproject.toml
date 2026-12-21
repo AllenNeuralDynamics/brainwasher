@@ -4,16 +4,18 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "brainwasher"
-version = "0.3.0"
+version = "0.3.1"
 license = {text = "MIT"}
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
-    "mixology[brainwasher]",
+    "mixology[brainwasher] @ git+https://github.com/AllenNeuralDynamics/brainwasher.git@mixology-v1.0.0",
     "runze-control",
     "inpromptu",
     "igraph>=0.11.5",
-    "device-spinner"
+    "device-spinner @ git+https://github.com/AllenNeuralDynamics/device-spinner.git@main",
+    "runze-control @ git+https://github.com/AllenNeuralDynamics/runze-control.git@main",
+    "inpromptu @ git+https://github.com/Poofjunior/inpromptu.git@main",
 ]
 
 [project.scripts]
@@ -25,12 +27,13 @@ dev = [
     "ruff>=0.9.9"
     ]
 
+docs = [
+    "mkdocs>=1.6.1",
+    "mkdocs-material>=9.7.7",
+    "mkdocstrings[python]>=1.0.6",
+    "pymdown-extensions>=10.0.0",
+]
+
 
 [tool.pytest.ini_options]
 pythonpath = ["src", "tests"]
-
-[tool.uv.sources]
-mixology = { path = "../../" }
-runze-control = { git = "https://github.com/AllenNeuralDynamics/runze-control.git", branch = "fix-dynamic-version" }
-inpromptu = { git = "https://github.com/Poofjunior/inpromptu.git" }
-device-spinner = { git = "ssh://git@github.com/AllenNeuralDynamics/device-spinner.git"}

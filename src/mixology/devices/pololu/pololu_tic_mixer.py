@@ -1,6 +1,7 @@
-from mixology.devices.mixer import Mixer
-import subprocess
 import logging
+import subprocess
+
+from mixology.devices.mixer import Mixer
 
 
 class TicCmd:
@@ -8,6 +9,7 @@ class TicCmd:
 
     def __init__(self, serial: str):
         self.serial = serial
+        self.log = logging.getLogger(self.__class__.__name__)
 
     def _run(self, *args) -> str:
         """
@@ -32,11 +34,11 @@ class TicCmd:
         self._run("--enter-safe-start")
 
     def set_target_velocity(self, velocity: int | str):
-        logging.debug(f"Setting velocity to {velocity}.")
+        self.log.debug(f"Setting velocity to {velocity}.")
         self._run("--velocity", str(int(velocity)))
 
     def set_step_mode(self, step_mode) -> int:
-        logging.debug(f"Setting step mode to {step_mode}.")
+        self.log.debug(f"Setting step mode to {step_mode}.")
         self._run("--step-mode", str(int(step_mode)))
 
     def _parse_status(self, starts_with: str) -> str:
@@ -65,7 +67,7 @@ class PololuTicMixer(Mixer):
         min_rpm: float = 0,
         steps_per_rev: int = 200,
         microstep_factor: int = 16,
-        name: str = None,
+        name: str | None = None,
     ):
         self.tic = TicCmd(serial=serial)
         self.steps_per_rev = steps_per_rev
@@ -78,18 +80,20 @@ class PololuTicMixer(Mixer):
 
     def _set_mixing_speed(self, rpm: float):
         # convert rpms to microsteps per 10,000 secs
-        logging.debug(f"Setting rpm to {rpm}")
+        self.log.debug(f"Setting rpm to {rpm}")
         microsteps_per_rev = self.steps_per_rev * self.microstep_factor
         steps_per_10000_secs = (rpm / 60) * microsteps_per_rev * 10000
-        logging.debug(f"rpm of {rpm} converted to {steps_per_10000_secs} steps/10000s.")
+        self.log.debug(
+            f"rpm of {rpm} converted to {steps_per_10000_secs} steps/10000s."
+        )
         self.tic.set_target_velocity(round(steps_per_10000_secs))
 
     def _start_mixing(self):
-        logging.debug("Starting mixing.")
+        self.log.debug("Starting mixing.")
         self.tic.energize()
         self.tic.exit_safe_start()
 
     def _stop_mixing(self):
-        logging.debug("Stopping mixing.")
+        self.log.debug("Stopping mixing.")
         self.tic.deenergize()
         self.tic.enter_safe_start()

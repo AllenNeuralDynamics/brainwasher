@@ -1,6 +1,9 @@
 # seqflow_models.py
 """pydantic model of seqflow job."""
 
+from typing import Annotated, Any, Literal
+
+from mixology.job import Job
 from pydantic import (
     BaseModel,
     Field,
@@ -9,9 +12,6 @@ from pydantic import (
     computed_field,
     model_validator,
 )
-from mixology.job import Job
-from typing import Optional, Annotated, Any, Literal
-
 
 DeviceType = Literal["pump", "heat_device", "wait", "stopper"]
 
@@ -19,15 +19,15 @@ DeviceType = Literal["pump", "heat_device", "wait", "stopper"]
 class SeqFlowStep(BaseModel):
     """Model representing a single action within a sequence."""
 
-    description: Optional[str] = Field(
+    description: str | None = Field(
         default=None, description="Step name shown to users (e.g., 'PBST Wait 1')."
     )
 
     # --- STEP PARAMETERS ---
-    duration_s: Optional[float] = Field(
+    duration_s: float | None = Field(
         default=None, description="Time in seconds for each step."
     )
-    temp_c: Optional[float] = Field(
+    temp_c: float | None = Field(
         default=None, description="Temperature in Celsius for the heat wait step."
     )
     solution: dict[str, float] = Field(
@@ -47,7 +47,7 @@ class SeqFlowJobStatus(BaseModel):
     status: Literal["failed", "finished", "running", "paused", "idle"] = Field(
         ..., description="Indicated if status of job."
     )
-    message: Optional[str] = Field(
+    message: str | None = Field(
         default=None, description="Optional message of additional info."
     )
 
@@ -91,7 +91,7 @@ class SeqFlowResumeState(BaseModel):
     # Overrides are a subset of SeqFlowStep fields whose values will
     # override those in the current step (e.g., partial wait times).
     overrides: Annotated[
-        Optional[dict[str, Any]], AfterValidator(values_in_seqflow_step)
+        dict[str, Any] | None, AfterValidator(values_in_seqflow_step)
     ] = None
 
 
@@ -101,7 +101,7 @@ class SeqFlowJob(Job):
     protocol: list[SeqFlowStep] = Field(
         default_factory=list, description="A list of steps to be run in order."
     )
-    resume_state: Optional[SeqFlowResumeState] = None
+    resume_state: SeqFlowResumeState | None = None
 
     @model_validator(mode="after")
     def validate_steps(self) -> "SeqFlowJob":
@@ -148,7 +148,7 @@ class SeqFlowJob(Job):
         return self.get_duration_s(self.resume_state.step, self.resume_state.overrides)
 
     def get_duration_s(
-        self, start_step: int = 0, overrides: Optional[dict] = None
+        self, start_step: int = 0, overrides: dict | None = None
     ) -> float:
         """
         Total job duration in seconds starting from the specified step.

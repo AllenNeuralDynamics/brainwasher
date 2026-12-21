@@ -43,7 +43,7 @@ class SeqFlow(Instrument):
         self.job_status: SeqFlowJobStatus = SeqFlowJobStatus(status="idle")
 
         # current job to run
-        self._job: Optional[SeqFlowJob] = None
+        self._job: SeqFlowJob | None = None
         # TODO: Add resume state tracking to SeqFlowJob. For now only remaining time is tracked in the instrument, but this should be saved to the job for resuming later.
         self.resume_state_overrides: dict[str, Any] = {}
 
@@ -238,9 +238,9 @@ class SeqFlow(Instrument):
                 message = SeqFlowJobStatus(status="paused")
 
         except Exception as e:
-            self.log.error(f"Error running job: {str(e)}.")
+            self.log.error(f"Error running job: {e!s}.")
             message = SeqFlowJobStatus(status="failed", message=str(e))
-            raise e
+            raise
 
         finally:
             with self.job_status_lock:
