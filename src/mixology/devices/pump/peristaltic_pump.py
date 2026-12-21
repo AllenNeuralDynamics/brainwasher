@@ -1,12 +1,10 @@
-
 # mixology.devices.peristaltic_pump (Base Device)
-from abc import ABC, abstractmethod
-from typing import List
+from abc import abstractmethod
 
 from mixology.devices.serial_device import SerialDevice
 
 
-class PumpDevice():
+class PumpDevice:
     """Interface for peristaltic pump devices."""
 
     def __init__(self, name: str = ""):

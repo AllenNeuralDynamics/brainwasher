@@ -1,7 +1,6 @@
 """Simulated Selector"""
 
 import logging
-from typing import Union, Dict
 
 from mixology.devices.selector.serial_selector import SerialSelector
 
@@ -21,7 +20,13 @@ class SimSelector:
 
 
 class SimSerialSelector(SerialSelector):
-    def __init__(self, name: str, port: str = "COM6", baudrate: int = 9600, position_map: Dict[str, int] = None):
+    def __init__(
+        self,
+        name: str,
+        port: str = "COM6",
+        baudrate: int = 9600,
+        position_map: dict[str, int] | None = None,
+    ):
         self.log = logging.getLogger(f"{self.__class__.__name__}.{name}")
         self.port = port
         self.baudrate = baudrate
@@ -40,7 +45,7 @@ class SimSerialSelector(SerialSelector):
         """Return True if the device is currently connected."""
         return self._connected
 
-    def move_to_position(self, position: Union[int, str]):
+    def move_to_position(self, position: int | str):
         if not self.is_connected():
             raise RuntimeError("Simulated selector is not connected.")
         self.log.debug(f"Moving to position: {position}")

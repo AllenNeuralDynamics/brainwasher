@@ -1,7 +1,7 @@
 import logging
-from time import sleep
 
 from mixology.devices.pump.peristaltic_pump import SerialPeristalticPump
+
 
 class SimPeristalticPump(SerialPeristalticPump):
     """Simulated Peristaltic Pump for testing and offline development."""
@@ -9,10 +9,10 @@ class SimPeristalticPump(SerialPeristalticPump):
     def __init__(self, name: str = "SimPump", flow_rate_mlpm: float = 1.5):
         # Initialize the base class
         super().__init__(name=name)
-        
+
         logger_name = f"{self.__class__.__name__}.{self.name}"
         self.log = logging.getLogger(logger_name)
-        
+
         # Simulated hardware state (single source of truth for the simulator)
         self._speed_ml_per_min = flow_rate_mlpm
         self._is_running = False
@@ -30,10 +30,6 @@ class SimPeristalticPump(SerialPeristalticPump):
         """Return True if the device is currently connected."""
         return self._connected
 
-    def is_connected(self) -> bool:
-        """Return True if the driver has been initialized."""
-        return self.driver is not None
-
     def initialize(self) -> None:
         """Simulates connection and initialization."""
         self.log.info(f"[{self.name}] Initialized simulated pump.")
@@ -45,8 +41,10 @@ class SimPeristalticPump(SerialPeristalticPump):
 
         if self._speed_ml_per_min != flow_rate_mlpm:
             self._speed_ml_per_min = flow_rate_mlpm
-            self.log.debug(f"[{self.name}] Flow rate updated to {self._speed_ml_per_min} mL/min.")
-        
+            self.log.debug(
+                f"[{self.name}] Flow rate updated to {self._speed_ml_per_min} mL/min."
+            )
+
         return True
 
     def get_speed_ml_per_min(self) -> float:

@@ -1,25 +1,26 @@
 import logging
-from urllib import response
-import serial
-from typing import Optional, Union, Dict
-from mixology.devices.serial_device import SerialDevice
-from pydantic import BaseModel, Field
 from abc import ABC, abstractmethod
+
+import serial
+from pydantic import BaseModel, Field
+
+from mixology.devices.serial_device import SerialDevice
 
 
 class Selector(ABC):
     """Base interface for all serial-connected selector devices."""
 
-    port_map: Dict[str, int]
+    port_map: dict[str, int]
 
     @abstractmethod
-    def move_to_position(self, position: Union[int, str]) -> None:
+    def move_to_position(self, position: int | str) -> None:
         """Move the selector to the specified position."""
         ...
 
 
 class SerialSelectorConfig(BaseModel):
     """Configuration for a single serial-connected selector unit."""
+
     selector_name: str = Field(..., description="A unique name for the selector.")
     port: str = Field(..., description="The serial COM port for the selector.")
     baudrate: int = Field(..., description="The baudrate for the serial connection.")
@@ -36,15 +37,25 @@ class SerialSelector(Selector, SerialDevice):
 class ElveflowSelector(SerialSelector):
     """Elveflow selector valve that communicates over a serial port."""
 
-    def __init__(self, name: str, port: str, baudrate: int, position_map: Dict[str, int] = None):
+    def __init__(
+        self,
+        name: str,
+        port: str,
+        baudrate: int,
+        position_map: dict[str, int] | None = None,
+    ):
         """Initialize the ElveflowSelector with a name, serial port, and optional position map.
-            name: A unique name for the selector.
-            port: The serial COM port to which the selector is connected.
-            position_map: Optional dictionary mapping reagent names to port numbers.
+        name: A unique name for the selector.
+        port: The serial COM port to which the selector is connected.
+        position_map: Optional dictionary mapping reagent names to port numbers.
         """
-        self.config = SerialSelectorConfig(selector_name=name, port=port, baudrate=baudrate)
-        self.log = logging.getLogger(f"{self.__class__.__name__}.{self.config.selector_name}")
-        self._connection: Optional[serial.Serial] = None
+        self.config = SerialSelectorConfig(
+            selector_name=name, port=port, baudrate=baudrate
+        )
+        self.log = logging.getLogger(
+            f"{self.__class__.__name__}.{self.config.selector_name}"
+        )
+        self._connection: serial.Serial | None = None
         self.port_map = position_map or {}
 
     def connect(self) -> None:
@@ -63,13 +74,12 @@ class ElveflowSelector(SerialSelector):
 
             valve_address = 1
             init_command = f"/{valve_address}ZR\r"
-            self.log.debug(f"Initializing valve with command: {repr(init_command)}")
+            self.log.debug(f"Initializing valve with command: {init_command!r}")
             self._connection.write(init_command.encode())
-            
+
             # Read the response to clear the buffer
             init_response = self._connection.readline()
             self.log.debug(f"Initialization response: {init_response}")
-
 
         except serial.SerialException as e:
             self.log.error(f"Failed to connect to selector on {self.config.port}: {e}")
@@ -85,7 +95,7 @@ class ElveflowSelector(SerialSelector):
         """Return True if the device is currently connected."""
         return self._connection and self._connection.is_open
 
-    def move_to_position(self, position: Union[int, str]) -> None:
+    def move_to_position(self, position: int | str) -> None:
         """Send a move command to this selector device."""
         if not self.is_connected():
             raise RuntimeError("Selector is not connected.")
@@ -99,17 +109,19 @@ class ElveflowSelector(SerialSelector):
 
         valve_address = 1  # Default for Elveflow devices
         command = f"/{valve_address}B{port_number}R\r"
-        self.log.debug(f"Sending command to {self.config.port}: {repr(command)}")
+        self.log.debug(f"Sending command to {self.config.port}: {command!r}")
         self._connection.write(command.encode())
 
-        response = self._connection.readline() # Clears the acknowledgement from the buffer
+        response = (
+            self._connection.readline()
+        )  # Clears the acknowledgement from the buffer
         self.log.debug(f"Valve response: {response}")
-
 
 
 if __name__ == "__main__":
     import logging
     from time import sleep
+
     logging.basicConfig(level=logging.DEBUG)
 
     test_port_map = {
@@ -123,7 +135,7 @@ if __name__ == "__main__":
         name="ElveflowSelector_1",
         port="COM6",
         baudrate=9600,
-        position_map=test_port_map
+        position_map=test_port_map,
     )
 
     try:
@@ -141,8 +153,10 @@ if __name__ == "__main__":
         selector1.move_to_position(1)
         sleep(3)
 
-    except Exception as e:
-        logging.error(f"An error occurred during selector operation: {e}")
+    except Exception as e:  # noqa: BLE001 - demo script reports any failure
+        logging.getLogger(__name__).error(
+            f"An error occurred during selector operation: {e}"
+        )
     finally:
         if selector1.is_connected():
             print("\nDisconnecting...")

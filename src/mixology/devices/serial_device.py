@@ -1,4 +1,5 @@
 """Base classes for serial-connected devices."""
+
 from abc import ABC, abstractmethod
 
 
@@ -19,4 +20,3 @@ class SerialDevice(ABC):
     def is_connected(self) -> bool:
         """Return True if the device is currently connected."""
         ...
-

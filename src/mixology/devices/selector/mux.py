@@ -1,19 +1,24 @@
 """A generic, cascaded fluid selector multiplexer device."""
 
 import logging
-import serial
 import math
 import time
-from typing import Optional, List, Dict, Union
-from mixology.devices.selector.serial_selector import ElveflowSelector, SerialSelector, SerialSelectorConfig
-from pydantic import BaseModel, Field
 
+import serial
+from pydantic import BaseModel
+
+from mixology.devices.selector.serial_selector import (
+    ElveflowSelector,
+    SerialSelector,
+    SerialSelectorConfig,
+)
 
 
 class CascadedMuxConfig(BaseModel):
     """Configuration for a cascaded multiplexer."""
-    selectors: List[SerialSelectorConfig]
-    position_map: Dict[str, int]
+
+    selectors: list[SerialSelectorConfig]
+    position_map: dict[str, int]
     unit_port_count: int
     passthrough_port: int
     settle_seconds: float
@@ -26,9 +31,14 @@ class CascadedMux(SerialSelector):
     to select reagent sources by name.
     """
 
-    def __init__(self, selectors: List[ElveflowSelector], position_map: Dict[str, int],
-                 unit_port_count: int = 11, passthrough_port: int = 12,
-                 settle_seconds: float = 2) -> None:
+    def __init__(
+        self,
+        selectors: list[ElveflowSelector],
+        position_map: dict[str, int],
+        unit_port_count: int = 11,
+        passthrough_port: int = 12,
+        settle_seconds: float = 2,
+    ) -> None:
         """
         Args:
             selectors: List[ElveflowSelector] objects for each selector.
@@ -48,7 +58,9 @@ class CascadedMux(SerialSelector):
             settle_seconds=settle_seconds,
         )
         if not self.config.selectors:
-            raise ValueError("CascadedMux configuration requires at least one selector.")
+            raise ValueError(
+                "CascadedMux configuration requires at least one selector."
+            )
 
         if self.port_map:
             max_port = max(self.port_map.values())
@@ -59,7 +71,7 @@ class CascadedMux(SerialSelector):
                     f"{len(self.config.selectors)} are configured."
                 )
 
-        self.sub_selectors: List[ElveflowSelector] = selectors
+        self.sub_selectors: list[ElveflowSelector] = selectors
 
     def connect(self) -> None:
         """Open serial connections to all selectors."""
@@ -67,8 +79,8 @@ class CascadedMux(SerialSelector):
         for selector in self.sub_selectors:
             try:
                 selector.connect()
-            except serial.SerialException as e:
-                self.log.error(f"Connection failed during MUX setup. Disconnecting all.")
+            except serial.SerialException:
+                self.log.error("Connection failed during MUX setup. Disconnecting all.")
                 self.disconnect()
                 raise
 
@@ -84,7 +96,7 @@ class CascadedMux(SerialSelector):
             return False
         return all(s.is_connected() for s in self.sub_selectors)
 
-    def move_to_position(self, position: Union[int, str]) -> None:
+    def move_to_position(self, position: int | str) -> None:
         """Route the selector to the specified reagent source.
 
         Uses cascaded addressing. For a unit port count of 11:
@@ -121,14 +133,22 @@ class CascadedMux(SerialSelector):
 
         # Set passthrough on all selectors before the target selector
         for i in range(target_selector_index):
-            self.log.debug(f"Moving selector {i + 1} to passthrough port {self.config.passthrough_port}")
+            self.log.debug(
+                f"Moving selector {i + 1} to passthrough port {self.config.passthrough_port}"
+            )
             self.sub_selectors[i].move_to_position(self.config.passthrough_port)
             time.sleep(self.config.settle_seconds)
 
         # Set the target port on the target selector
-        port_on_target_selector = ((selector_port - 1) % self.config.unit_port_count) + 1
-        self.log.debug(f"Moving selector {target_selector_index + 1} to port {port_on_target_selector}")
-        self.sub_selectors[target_selector_index].move_to_position(port_on_target_selector)
+        port_on_target_selector = (
+            (selector_port - 1) % self.config.unit_port_count
+        ) + 1
+        self.log.debug(
+            f"Moving selector {target_selector_index + 1} to port {port_on_target_selector}"
+        )
+        self.sub_selectors[target_selector_index].move_to_position(
+            port_on_target_selector
+        )
         time.sleep(self.config.settle_seconds)
 
     def test_selector(self) -> None:
@@ -153,7 +173,6 @@ if __name__ == "__main__":
 
     # Assuming these are properly importable in your actual environment
     from mixology.devices.selector.serial_selector import ElveflowSelector
-    from mixology.devices.selector.mux import CascadedMux
 
     logging.basicConfig(level=logging.DEBUG)
 
@@ -172,7 +191,7 @@ if __name__ == "__main__":
         selectors=[selector1, selector2],
         position_map=position_map,
         unit_port_count=11,
-        passthrough_port=12
+        passthrough_port=12,
     )
 
     try:
@@ -185,8 +204,10 @@ if __name__ == "__main__":
             mux.move_to_position(port)
             sleep(1)
 
-    except Exception as e:
-        logging.error(f"An error occurred during MUX operation: {e}")
+    except Exception as e:  # noqa: BLE001 - demo script reports any failure
+        logging.getLogger(__name__).error(
+            f"An error occurred during MUX operation: {e}"
+        )
     finally:
         if mux.is_connected():
             mux.disconnect()
