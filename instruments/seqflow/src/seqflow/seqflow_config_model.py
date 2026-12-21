@@ -41,8 +41,6 @@ class SeqFlowConfig(BaseModel, validate_assignment=True):
 
 class SeqFlowSystemConfig(BaseModel, validate_assignment=True):
     devices: DeviceTrees = Field(default_factory=dict)
-    router_server_kwargs: RouterServerPortConfig = Field(
-        default_factory=RouterServerPortConfig
-    )
+    router_server_kwargs: RouterServerPortConfig
     router_server_api: RouterServerConfig
     logging: LoggingConfig
