@@ -4,19 +4,20 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "seqflow"
-version = "0.3.2"
+version = "0.4.0"
 description = "Automated fluidic control for the BARseq platform"
 license = {text = "MIT"}
 readme = "README.md"
 
 requires-python = ">=3.11"
 dependencies = [
-    "mixology @ git+https://github.com/AllenNeuralDynamics/brainwasher.git@mixology-v1.0.0",
+    "mixology",
+    "pyserial",
     "device-spinner @ git+https://github.com/AllenNeuralDynamics/device-spinner.git",
     "one-liner @ git+https://github.com/AllenNeuralDynamics/one-liner.git@main",
+    "ficus @ git+https://github.com/AllenNeuralDynamics/ficus.git",
     "pydantic>=2.0.0",
     "pyyaml>=6.0.2",
-    "ficus @ git+https://github.com/AllenNeuralDynamics/ficus.git",
 ]
 
 [project.scripts]
@@ -37,6 +38,9 @@ docs = [
     "mkdocstrings[python]>=1.0.6",
     "pymdown-extensions>=10.0.0",
 ]
+
+[tool.uv.sources]
+mixology = { path = "../../", editable = true }
 
 [tool.pytest.ini_options]
 pythonpath = ["src", "tests"]

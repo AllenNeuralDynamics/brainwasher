@@ -1,5 +1,24 @@
 # Changelog
 
+# mixology-v1.1.0, seqflow-v0.4.0
+
+## mixology-v1.1.0
+* Adds `SerialDevice` base class for serial-communicated devices
+* Adds `SerialSelector` base class and `CascadedMux`, which translates single-reagent requests into multi-valve passthrough routing
+* Adds `SerialPeristalticPump` base class and an Ismatec peristaltic pump driver, so instruments can use simulated and real pumps through the same API
+* Updates simulated pump and selector devices to the new base classes
+* Fixes ruff format and lint errors in the new device modules
+
+## seqflow-v0.4.0
+* Adds pump control (`start_pump`/`stop_pump`) and selector control to the SeqFlow instrument, configured through the default and simulated configs
+* Adds protocol library (HYB, bcseq, geneseq, add primer, fill/flush, strip, user defined) with `start_protocol`, `get_protocol` and `get_config` APIs
+* Validates jobs before running: dispense steps need `flow_rate_mlpm`, and fluidic sources must exist on the instrument
+* Fixes remaining duration of a paused job (now `remaining_duration_s`) and keeps the step description in `SeqFlowStep`
+* Renames the `end` fluidic to `empty_end` to match the protocols
+* Requires `router_server_kwargs` (RPC and broadcast ports) in the config instead of defaulting them
+* Uses the local mixology package as a dependency and adds `pyserial`
+* Adds a SeqFlow test harness and recipe validation test
+
 # mixology-v1.0.2
 * Adds mkdocs documentation site with auto-generated API docs, deployed to GitHub Pages on merge to `main`
 

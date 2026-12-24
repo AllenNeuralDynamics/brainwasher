@@ -7,8 +7,8 @@ from threading import Lock
 from typing import Any, Literal
 
 import yaml
-from mixology.devices.simulated_devices.peristaltic_pump import SimPeristalticPump
-from mixology.devices.simulated_devices.selector import SimSelector
+from mixology.devices.pump.peristaltic_pump import SerialPeristalticPump
+from mixology.devices.selector.serial_selector import SerialSelector
 from mixology.devices.vessels import SlideContainer
 from mixology.instrument import Instrument
 
@@ -26,8 +26,8 @@ class SeqFlow(Instrument):
     def __init__(
         self,
         config: SeqFlowConfig,
-        pump: SimPeristalticPump,
-        selector: SimSelector,
+        pump: SerialPeristalticPump,
+        selector: SerialSelector,
         rxn_vessel: SlideContainer,
     ):
         super().__init__()
@@ -36,8 +36,9 @@ class SeqFlow(Instrument):
         self.selector = selector
         self.rxn_vessel = rxn_vessel
 
-        # start pump
-        self.pump.start()
+        # start devices
+        self.pump.connect()
+        self.selector.connect()
 
         # attribute to track events that occur in job_worker
         self.job_status_lock = Lock()
@@ -75,15 +76,13 @@ class SeqFlow(Instrument):
         with self.job_status_lock:
             self.job_status = SeqFlowJobStatus(status="idle")
 
-    def start_run(self, job: SeqFlowJob):
+    def start_run(self, job: dict | SeqFlowJob):
         """
         Reset SeqFlow and start run
-
-        :param job: job to run
-
+        :param job: job to run (can be a raw dictionary or a validated SeqFlowJob object)
         """
-        # validate and save job so instrument can run
-        valid_job = SeqFlowJob(**job)
+        # Check if it needs validation, or if it's already a valid object
+        valid_job = SeqFlowJob(**job) if isinstance(job, dict) else job
 
         # create path for job
         timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
@@ -94,7 +93,6 @@ class SeqFlow(Instrument):
         with open(Path(job_path), "w") as f:
             yaml.dump(valid_job.model_dump(), f)
         self.run(job_path)
-        return {"message": "Starting run!"}
 
     def get_job(self) -> dict | None:
         """Convenience method to get current job"""
@@ -138,27 +136,28 @@ class SeqFlow(Instrument):
         save the protocol path and current step to the config."""
         super().pause()
 
-    def get_progress(self) -> dict:
-        """Get current progress of job as a dict."""
-        # TODO get more details
-        if not self._job:
-            return {"status": "idle"}
-        current_status = self.get_job_status()
-        return current_status.model_dump()
-
-    def get_job_status(self) -> SeqFlowJobStatus:
-        """
-        Getter function that returns the job_status attribute
-        """
-
+    def get_job_status(self) -> dict:
+        """Get the current job status as a dict."""
         with self.job_status_lock:
-            return self.job_status
+            return self.job_status.model_dump()
 
     def validate_job_against_instrument(self, job: SeqFlowJob):
-        """Validate that the job is compatible with the instrument."""
-        # TODO: Add logic
-        # Example) If total volumn > 0, then solution should be in the selector_port_map (For heat or wait status)
-        # If
+        """Validate that the job is compatible with the instrument.
+
+        Job-only checks (volume vs. duration) live in SeqFlowJob.
+        """
+        for i, step in enumerate(job.protocol):
+            total_vol = sum(step.solution.values()) if step.solution else 0.0
+
+            # Verify hardware capabilities (Valid Port Mapping)
+            if total_vol > 0:
+                solution_name = next(iter(step.solution))
+                if solution_name not in self.selector.port_map:
+                    raise ValueError(
+                        f"Validation failed at step {i + 1}: "
+                        f"Solution '{solution_name}' is not in the instrument. "
+                        f"Available ports: {list(self.selector.port_map.keys())}"
+                    )
 
     def run_step(
         self,
@@ -166,17 +165,39 @@ class SeqFlow(Instrument):
         duration_s: float | None = None,
         temp_c: float | None = None,
         flow_rate_mlpm: float = 0.0,
+        **kwargs,
     ):
+        """Executes a protocol step, functioning as either a dispense or wait step.
+
+        Handles vessel purging, port selection, and dispensing. Supports pausing
+        mid-step to save remaining time and volume for a clean resume.
+
+        Duration logic:
+        - Solution Dispense Steps: Time is dynamically calculated from volume and flow rate.
+        - Wait/Heat Steps: Uses the provided `duration_s` explicitly.
+
+        Args:
+            solution (Optional[dict]): Solution name mapped to volume in mL (e.g.,
+                {'pbst': 0.1}). Set volume to 0.0 for wait steps.
+            duration_s (Optional[float]): Wait time in seconds. Ignored for dispenses.
+            temp_c (Optional[float]): Target temperature in Celsius.
+            flow_rate_mlpm (float): Pump flow rate in mL/min. Defaults to 0.0.
+
+        Raises:
+            ValueError: If no job is loaded.
+        """
         if self._job is None:
             raise ValueError("No job loaded. Please load a job before running a step.")
 
-        total_vol = sum(solution.values()) if solution else 0.0
-        self.pump.set_flow_rate(flow_rate_mlpm)
-        if duration_s is None:
-            duration_s = self.pump.get_dispense_duration_s(total_vol)
+        sol_name, vol = next(iter(solution.items())) if solution else (None, 0.0)
+
         self.rxn_vessel.purge_solution()
+        self.pump.set_flow_rate(flow_rate_mlpm)
+        if sol_name in self.selector.port_map:
+            self.selector.move_to_position(sol_name)
+            duration_s = self.pump.get_dispense_duration_s(vol)
+            self.pump.start()
         self.rxn_vessel.add_solution(**(solution or {}))
-        self.pump.dispense_by_time(duration_s)
 
         if duration_s is not None and duration_s > 0:
             start_time = time.perf_counter()
@@ -186,8 +207,21 @@ class SeqFlow(Instrument):
                     self.log.warning(f"Paused mid-{sol_info}.")
                     elapsed_s = time.perf_counter() - start_time
                     remaining_s = duration_s - elapsed_s
-                    self.resume_state_overrides.update(duration_s=remaining_s)
+                    remaining_vol = (
+                        self.pump.get_dispense_volume_ml(remaining_s)
+                        if vol > 0
+                        else 0.0
+                    )
+                    override_solution = (
+                        {sol_name: remaining_vol} if sol_name is not None else solution
+                    )
+                    self.resume_state_overrides.update(
+                        duration_s=remaining_s, solution=override_solution
+                    )
                     return
+
+        if sol_name in self.selector.port_map:
+            self.pump.stop()
 
     def _run_job_worker(self, job: SeqFlowJob, job_path: Path):
         # Sync the newly loaded disk object back to our main memory!
@@ -218,6 +252,7 @@ class SeqFlow(Instrument):
             with self.job_status_lock:
                 self.job_status = message
             self.pump.stop()
+            self.rxn_vessel.purge_solution()
 
     def resume_run(self):
         """
@@ -233,3 +268,55 @@ class SeqFlow(Instrument):
             return
 
         self.run(job.source_protocol.path)
+
+    def get_config(self) -> dict:
+        """
+        Convienence method to get config
+        """
+        return self.config.model_dump()
+
+    def _get_protocol_dir(self) -> Path:
+        """Helper to get the base directory for protocols."""
+        self.log.debug(f"Using protocol directory: {self.config.protocol_folder}")
+        return self.config.protocol_folder
+
+    def _get_protocol_path(self, protocol_name: str) -> Path:
+        """Helper to resolve and validate the path for a specific protocol."""
+        yaml_path = self._get_protocol_dir() / f"{protocol_name}.yml"
+        if not yaml_path.exists():
+            raise FileNotFoundError(
+                f"Protocol '{protocol_name}' not found at {yaml_path}"
+            )
+        return yaml_path
+
+    def get_protocol_names(self) -> list[str]:
+        """
+        Scans the predefined protocols directory and returns a list of available sequence names.
+        """
+        protocol_dir = self._get_protocol_dir()
+        if not protocol_dir.exists():
+            self.log.error(f"Protocol directory not found at {protocol_dir}")
+            return []
+
+        # Return file names without the .yml extension
+        return [file.stem for file in protocol_dir.glob("*.yml")]
+
+    def start_protocol(self, protocol_name: str):
+        """
+        Loads a locally stored protocol by name from the predefined protocol folder
+        specified in the config (`protocol_folder`), assigns it, and starts the run.
+        """
+        yaml_path = self._get_protocol_path(protocol_name)
+        job: SeqFlowJob = self._load_job(str(yaml_path))
+        self.set_job(job)
+        self.start_run(job)
+
+    def get_protocol(self, protocol_name: str) -> dict:
+        """
+        Validate, calculate duration, and serialize a job by name.
+        """
+        yaml_path = self._get_protocol_path(protocol_name)
+        job: SeqFlowJob = self._load_job(str(yaml_path))
+        self.validate_job_against_instrument(job)
+
+        return job.model_dump()

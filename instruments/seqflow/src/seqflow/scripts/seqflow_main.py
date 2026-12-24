@@ -17,10 +17,10 @@ from seqflow.seqflow_config_model import SeqFlowSystemConfig
 class ZMQServer(RouterServer):
     def __init__(
         self,
-        rpc_port: str = "5557",
-        broadcast_port: str = "5558",
+        rpc_port: int,
+        broadcast_port: int,
+        instances: dict,
         config: dict | None = None,
-        instances: dict | None = None,
     ):
 
         super().__init__(
@@ -32,9 +32,6 @@ class ZMQServer(RouterServer):
 
         self.log = logging.getLogger(self.__class__.__name__)
         self.config = config or {}
-
-        if instances is None:
-            raise ValueError("instances dictionary must be provided to ZMQServer")
 
         if "seqflow" in instances:
             self.seqflow: SeqFlow = instances["seqflow"]
@@ -70,11 +67,13 @@ def main():
     else:
         config_dir = Path(__file__).resolve().parents[3] / "configs"
     data_store = FileSysStore(rootdir=config_dir, scopes={"defaults", "hostname"})
-    current_scopes = {"hostname": "dev_computer"}
+
+    seqflow_namespace = "seqflow"
+    if args.simulated:
+        seqflow_namespace = "seqflow_simulated"
+
     logging_config = get_config(data_store=data_store, namespace="logging")
-    seqflow_config = get_config(
-        data_store=data_store, namespace="seqflow", scope_identifiers=current_scopes
-    )
+    seqflow_config = get_config(data_store=data_store, namespace=seqflow_namespace)
     seqflow_config.data["logging"] = logging_config.data.get("logging", {})
     config = SeqFlowSystemConfig(**seqflow_config.data)
 

@@ -2,6 +2,8 @@
 
 import logging
 
+from mixology.devices.selector.serial_selector import SerialSelector
+
 
 class SimSelector:
     def __init__(
@@ -14,6 +16,38 @@ class SimSelector:
         self._position_dict = position_map if position_map else {}
 
     def move_to_position(self, position: int | str):
+        self.log.debug(f"Moving to position: {position}")
+
+
+class SimSerialSelector(SerialSelector):
+    def __init__(
+        self,
+        name: str,
+        port: str = "COM6",
+        baudrate: int = 9600,
+        position_map: dict[str, int] | None = None,
+    ):
+        self.log = logging.getLogger(f"{self.__class__.__name__}.{name}")
+        self.port = port
+        self.baudrate = baudrate
+        self.port_map = position_map or {}
+        self._connected = False
+
+    def connect(self) -> None:
+        self.log.debug("Connecting to simulated serial selector.")
+        self._connected = True
+
+    def disconnect(self) -> None:
+        self.log.debug("Disconnecting from simulated serial selector.")
+        self._connected = False
+
+    def is_connected(self) -> bool:
+        """Return True if the device is currently connected."""
+        return self._connected
+
+    def move_to_position(self, position: int | str):
+        if not self.is_connected():
+            raise RuntimeError("Simulated selector is not connected.")
         self.log.debug(f"Moving to position: {position}")
 
 

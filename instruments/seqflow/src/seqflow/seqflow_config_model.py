@@ -24,23 +24,23 @@ class LoggingConfig(BaseModel):
 
 
 class RouterServerPortConfig(BaseModel):
-    rpc_port: int = 5557
-    broadcast_port: int = 5558
+    rpc_port: int
+    broadcast_port: int
 
 
 class SeqFlowConfig(BaseModel, validate_assignment=True):
-    # Use default_factory to satisfy mypy's static type checker
-    save_folder: Path = Field(default_factory=lambda: Path("../../seq_flow_jobs/"))
-    selector_port_map: dict[str, int]
     instrument_name: str | None = Field(
         default=None, description="Optional instrument name."
+    )
+    # Use default_factory to satisfy mypy's static type checker
+    save_folder: Path = Field(default_factory=lambda: Path("../../seq_flow_jobs/"))
+    protocol_folder: Path = Field(
+        default_factory=lambda: Path(__file__).parent.parent.parent / "protocols"
     )
 
 
 class SeqFlowSystemConfig(BaseModel, validate_assignment=True):
     devices: DeviceTrees = Field(default_factory=dict)
-    router_server_kwargs: RouterServerPortConfig = Field(
-        default_factory=RouterServerPortConfig
-    )
+    router_server_kwargs: RouterServerPortConfig
     router_server_api: RouterServerConfig
     logging: LoggingConfig
