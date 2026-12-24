@@ -1,5 +1,8 @@
 # Changelog
 
+# seqflow-v0.4.1
+* Pins mixology to the `mixology-v1.1.0` release instead of the local path dependency
+
 # mixology-v1.1.0, seqflow-v0.4.0
 
 ## mixology-v1.1.0

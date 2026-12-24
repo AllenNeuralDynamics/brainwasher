@@ -1326,7 +1326,7 @@ wheels = [
 [[package]]
 name = "mixology"
 version = "1.1.0"
-source = { editable = "../../" }
+source = { git = "https://github.com/AllenNeuralDynamics/brainwasher.git?rev=mixology-v1.1.0#55d1a4136e8a36e64d820a0f56118fceda7c70e0" }
 dependencies = [
     { name = "coloredlogs" },
     { name = "pandas" },
@@ -1335,35 +1335,6 @@ dependencies = [
     { name = "pydantic" },
     { name = "pydantic-settings" },
     { name = "pyyaml" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "coloredlogs", specifier = ">=15.0.1" },
-    { name = "pandas", specifier = ">=2.0.3" },
-    { name = "pint", specifier = ">=0.21.1" },
-    { name = "pydantic", specifier = ">=2.11.4" },
-    { name = "pydantic-settings", specifier = ">=2.12.0" },
-    { name = "pyharp", marker = "extra == 'brainwasher'", git = "https://github.com/AllenNeuralDynamics/pyharp.git" },
-    { name = "pyyaml", specifier = ">=6.0.2" },
-    { name = "rpi-hardware-pwm", marker = "extra == 'brainwasher'", git = "https://github.com/Pioreactor/rpi_hardware_pwm.git" },
-    { name = "sm16inpind", marker = "extra == 'brainwasher'" },
-    { name = "sm16univin", marker = "extra == 'brainwasher'" },
-    { name = "sm8mosind", marker = "extra == 'brainwasher'" },
-    { name = "smbus2", marker = "extra == 'brainwasher'" },
-    { name = "vicivalve", marker = "extra == 'brainwasher'", git = "https://gitlab.com/Poofjunior/vicivalve.git" },
-]
-provides-extras = ["brainwasher"]
-
-[package.metadata.requires-dev]
-dev = [
-    { name = "pytest", specifier = ">=8.3.5" },
-    { name = "ruff", specifier = ">=0.9.9" },
-]
-docs = [
-    { name = "mkdocs", specifier = ">=1.6.1" },
-    { name = "mkdocs-material", specifier = ">=9.7.7" },
-    { name = "mkdocstrings", extras = ["python"], specifier = ">=1.0.6" },
 ]
 
 [[package]]
@@ -2800,7 +2771,7 @@ wheels = [
 
 [[package]]
 name = "seqflow"
-version = "0.4.0"
+version = "0.4.1"
 source = { editable = "." }
 dependencies = [
     { name = "device-spinner" },
@@ -2831,7 +2802,7 @@ docs = [
 requires-dist = [
     { name = "device-spinner", git = "https://github.com/AllenNeuralDynamics/device-spinner.git" },
     { name = "ficus", git = "https://github.com/AllenNeuralDynamics/ficus.git" },
-    { name = "mixology", editable = "../../" },
+    { name = "mixology", git = "https://github.com/AllenNeuralDynamics/brainwasher.git?rev=mixology-v1.1.0" },
     { name = "one-liner", git = "https://github.com/AllenNeuralDynamics/one-liner.git?rev=main" },
     { name = "pydantic", specifier = ">=2.0.0" },
     { name = "pyserial" },
